@@ -13,6 +13,8 @@ test('legacy identity registration and direct customer creation cannot bypass OT
   '../utils/catalog-http':{catalogMiddlewares:[]},
   // The login throttle itself is covered by backend/tests/login-rate-limit.integration.cjs.
   '../utils/login-rate-limit':{loginRateLimit:()=>{}},
+  // The staging password gate is covered by backend/tests/password-guard.test.cjs.
+  './guard':{passwordGuard:(_req,res,next)=>next()},
  }).default.routes
  for(const matcher of ['/auth/customer/:provider/register','/store/customers']) {
   let status,body,next=false
