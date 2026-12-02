@@ -17,7 +17,7 @@
 # скрипт проверяет, что правило на месте и чат-API на www не склеивается с apex.
 #
 # Запуск: bash scripts/seo-headers-check.sh   (с любой машины с доступом в интернет)
-# Секретов не нужно, только GET. Прод-sitemap строится через API, поэтому проверка
+# Требуются curl и Python 3. Секретов не нужно. Прод-sitemap строится через API, поэтому проверка
 # занимает несколько секунд. SEO_STRICT=1 превращает известные зазоры в провал —
 # так проверяют, что правило в Cloudflare уже поставили.
 # Блок «страницы, которые Search Console не индексировала» краснеет, пока тексты
@@ -44,16 +44,26 @@ headers_of() {
 # hdrcheck <url> <yes|no|gap> — gap is a known hole the application cannot close.
 hdrcheck() {
   local url="$1" expect="$2" d code tag
-  d="$(headers_of "$url")"
-  code="$(printf '%s\n' "$d" | awk 'toupper($1) ~ /^HTTP/ {c=$2} END {print c}')"
-  tag="$(printf '%s\n' "$d" | grep -i '^x-robots-tag:' | head -1)"
+  if ! d="$(headers_of "$url")"; then
+    echo "FAIL  $url  не удалось получить HTTP-ответ"; fail=$((fail + 1)); return
+  fi
+  code="$(awk 'toupper($1) ~ /^HTTP\// {c=$2} END {print c}' <<< "$d")"
+  if [[ ! "$code" =~ ^[234][0-9]{2}$ ]]; then
+    echo "FAIL  $url  http=${code:-нет}"; fail=$((fail + 1)); return
+  fi
+  # Ignore proxy/interim responses. An agent-specific header cannot close the site for all crawlers.
+  tag="$(awk 'toupper($1) ~ /^HTTP\// {tags=""} tolower($1) == "x-robots-tag:" {tags=tags $0 "\n"} END {printf "%s",tags}' <<< "$d")"
+  local blocked=0
+  if sed -E 's/^[^:]+:[[:space:]]*//' <<< "$tag" | grep -Eiv '^[[:alnum:]_*-]+:[[:space:]]*' | grep -Ei '(^|,)[[:space:]]*(noindex|none)[[:space:]]*(,|$)' >/dev/null; then
+    blocked=1
+  fi
   case "$expect" in
     yes)
-      if [ -n "$tag" ]; then echo "PASS  $url  http=$code  $tag"; pass=$((pass + 1));
-      else echo "FAIL  $url  http=$code  нет X-Robots-Tag (ожидался noindex)"; fail=$((fail + 1)); fi
+      if [ "$blocked" -eq 1 ]; then echo "PASS  $url  http=$code  $tag"; pass=$((pass + 1));
+      else echo "FAIL  $url  http=$code  нет общей директивы noindex"; fail=$((fail + 1)); fi
       ;;
     gap)
-      if [ -n "$tag" ]; then echo "PASS  $url  http=$code  $tag"; pass=$((pass + 1));
+      if [ "$blocked" -eq 1 ]; then echo "PASS  $url  http=$code  $tag"; pass=$((pass + 1));
       elif [ "${SEO_STRICT:-0}" = "1" ]; then
         echo "FAIL  $url  http=$code  известный зазор закрыт не полностью"; fail=$((fail + 1))
       else
@@ -90,9 +100,28 @@ robotscheck() {
 # sitemapcheck <host> <empty|full> — закрытый хост отдаёт пустой <urlset> без обращений к API.
 sitemapcheck() {
   local host="$1" mode="$2" file code n
-  file="$(mktemp)"
-  code="$(curl -sS -o "$file" -w '%{http_code}' --max-time 90 "https://$host/sitemap.xml" 2>/dev/null)"
-  n="$(grep -c '<url>' "$file" 2>/dev/null || true)"; n="${n:-0}"
+  file="$(mktemp)" || { echo "FAIL  $host sitemap.xml: mktemp"; fail=$((fail + 1)); return; }
+  if ! code="$(curl -sS -o "$file" -w '%{http_code}' --max-time 90 "https://$host/sitemap.xml")" || [ "$code" != 200 ]; then
+    rm -f "$file"
+    echo "FAIL  $host sitemap.xml http=${code:-нет}"; fail=$((fail + 1)); return
+  fi
+  if ! n="$(python3 - "$file" <<'PY'
+import sys
+from xml.etree import ElementTree
+
+ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+root = ElementTree.parse(sys.argv[1]).getroot()
+if root.tag != ns + "urlset":
+    sys.exit("expected sitemap urlset")
+for entry in root:
+    if entry.tag != ns + "url" or not (entry.findtext(ns + "loc") or "").strip():
+        sys.exit("expected sitemap url with a non-empty loc")
+print(len(root))
+PY
+)"; then
+    rm -f "$file"
+    echo "FAIL  $host sitemap.xml имеет неверную структуру XML"; fail=$((fail + 1)); return
+  fi
   rm -f "$file"
   if [ "$mode" = empty ]; then
     if [ "$n" -eq 0 ]; then echo "PASS  $host sitemap.xml пустой (http=$code, urls=$n)"; pass=$((pass + 1))
@@ -149,7 +178,7 @@ apihostcheck() {
 pagecheck() {
   local url="$1" needle="$2" label="$3" body
   body="$(curl -fsSL --max-time 90 -L "$url" 2>/dev/null)"
-  if printf '%s' "$body" | grep -qF -- "$needle"; then
+  if [[ "$body" == *"$needle"* ]]; then
     echo "PASS  $url  $label"; pass=$((pass + 1))
   else
     echo "FAIL  $url  $label: нет строки $needle"; fail=$((fail + 1))
@@ -227,12 +256,14 @@ apihostcheck "$PROD_WWW/api/chat/config"
 echo "=== Страницы, которые Search Console не индексировала ==="
 # Видимый серверный текст + description + разметка: без этого страница тонкая, а
 # тексты задаются скриптами set-category-seo.ts / set-product-seo.ts.
-pagecheck "$PROD_SITE/rs/catalog/pojacanja" 'catalog-seo-intro' "видимый текст категории"
+pagecheck "$PROD_SITE/rs/catalog/kape" 'class="catalog-seo-intro"><p>' "видимый текст категории шапок"
+pagecheck "$PROD_SITE/en/catalog/hats" 'class="catalog-seo-intro"><p>' "видимый текст категории шапок на английском"
+pagecheck "$PROD_SITE/rs/catalog/pojacanja" 'class="catalog-seo-intro"><p>' "видимый текст категории"
 pagecheck "$PROD_SITE/rs/catalog/pojacanja" 'BreadcrumbList' "хлебные крошки в разметке"
 pagecheck "$PROD_SITE/rs/catalog/pojacanja" 'CollectionPage' "разметка коллекции"
 listitemcheck "$PROD_SITE/rs/catalog/pojacanja"
 listitemcheck "$PROD_SITE/en/catalog/buffs"
-pagecheck "$PROD_SITE/en/catalog/buffs" 'catalog-seo-intro' "видимый текст категории"
+pagecheck "$PROD_SITE/en/catalog/buffs" 'class="catalog-seo-intro"><p>' "видимый текст категории"
 pagecheck "$PROD_SITE/en/catalog/buffs" 'Buffs and Neck Gaiters' "en-название категории"
 # Страницы-близнецы должны различаться текстом, а не только цветом в заголовке.
 pagecheck "$PROD_SITE/rs/products/crna-kapa-buff-balaklava" 'Crna kapa balaklava sa flis podstavom' "уникальное описание товара"

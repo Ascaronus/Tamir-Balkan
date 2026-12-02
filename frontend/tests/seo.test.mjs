@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createRequire } from "node:module"
-import { siteUrl, serializeJsonLd, languageAlternates, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG } from "../src/lib/seo.ts"
+import { siteUrl, productMetaDescription, serializeJsonLd, languageAlternates, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG } from "../src/lib/seo.ts"
 import { categoryHandle, categoryPath, categoryRedirectPath } from "../src/lib/store/category-url.ts"
 import { queryText, normalizeCatalogQuery } from "../src/lib/store/search-params.ts"
 const { resolveRouteData } = createRequire(import.meta.url)("next/dist/build/webpack/loaders/metadata/resolve-route-data.js")
@@ -14,6 +14,14 @@ test("structured data cannot close the script element", () => {
   const encoded = serializeJsonLd(input)
   assert.equal(encoded.includes("<"), false)
   assert.deepEqual(JSON.parse(encoded), input)
+})
+test("product snippets end on a whole word and preserve an exact fit", () => {
+  const exact = "a".repeat(155) + " kapa"
+  assert.equal(productMetaDescription(exact + " za zimu", "Kapa"), exact)
+  assert.equal(productMetaDescription("a".repeat(155) + " zimska kapa", "Kapa"), "a".repeat(155))
+  assert.equal(productMetaDescription("<p>Zimska kapa</p><p>sa flisom.</p>", "Kapa"), "Zimska kapa sa flisom.")
+  assert.equal(productMetaDescription("x".repeat(180), "Kapa"), "Kapa")
+  assert.equal(productMetaDescription("<p></p>", "Kapa"), "Kapa")
 })
 test("canonical URLs use the public storefront origin", () => {
   const old = process.env.NEXT_PUBLIC_SITE_URL
@@ -288,10 +296,10 @@ test('category structured data marks every ListItem with item and name, never ur
   const [collection,breadcrumb]=catalogSeo.categoryJsonLd({
     name:'Pojačanja',description:'Pojačanja za svaki dan.',url:siteUrl('/rs/catalog/pojacanja'),locale:'sr',
     products:[{handle:'crna-kapa',title:'Crna kapa'},{handle:'muski-buff',title:"Men's buff",metadata:{i18n:{sr:{title:'Muški buff'}}}},{title:'bez handle'}],
-    breadcrumbNames:{home:'Početna',catalog:'Katalog'},
+    homeLabel:'Početna',
   })
   const listItems=[...collection.mainEntity.itemListElement,...breadcrumb.itemListElement]
-  assert.equal(listItems.length,5)
+  assert.equal(listItems.length,4)
   assert.deepEqual(Array.from(collection.mainEntity.itemListElement,item=>item.name),['Crna kapa','Muški buff'])
   assert.deepEqual(Array.from(collection.mainEntity.itemListElement,item=>item.position),[1,2])
   for(const item of listItems) {
@@ -301,7 +309,7 @@ test('category structured data marks every ListItem with item and name, never ur
     assert.match(item.item,/^https:\/\/tamir\.rs\/\S+$/,'Google reports a missing item when ListItem has no item')
     assert.equal(item.url,undefined,'a url key is ignored by Google and leaves the page invalid')
   }
-  assert.deepEqual(Array.from(breadcrumb.itemListElement,item=>item.item),[siteUrl('/rs'),siteUrl('/rs/catalog'),siteUrl('/rs/catalog/pojacanja')])
+  assert.deepEqual(Array.from(breadcrumb.itemListElement,item=>item.item),[siteUrl('/rs'),siteUrl('/rs/catalog/pojacanja')])
 })
 test('category structured data and visible intro are skipped without a resolved category',async()=>{
   const tree=await catalogPage({category:null,initial:{count:3,products:[]}}).default({params:Promise.resolve({countryCode:'rs'}),searchParams:Promise.resolve({})})

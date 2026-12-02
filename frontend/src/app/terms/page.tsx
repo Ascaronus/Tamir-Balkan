@@ -6,7 +6,7 @@ import { languageAlternates, pageRobots } from "@/lib/seo"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getTranslations()
-  return { title: terms[locale].title, alternates: languageAlternates("/terms", locale), robots: await pageRobots() }
+  return { title: terms[locale].title, description: terms[locale].description, alternates: languageAlternates("/terms", locale), robots: await pageRobots() }
 }
 
 export default async function TermsPage() {

@@ -32,6 +32,7 @@ type CategorySeoEntry = {
   description?: string
   en_name?: string
   en_description?: string
+  revision?: string
   force?: boolean
 }
 
@@ -103,7 +104,8 @@ export default async function setCategorySeo({ container }: ExecArgs) {
       logger.warn(`Nothing to apply for ${wanted.join(", ")}`)
       continue
     }
-    if (category.metadata?.seo_locked === true && !entry.force) {
+    const revision = text(entry.revision)
+    if (category.metadata?.seo_locked === true && !entry.force && (!revision || category.metadata.seo_copy_revision === revision)) {
       logger.info(`Category copy already applied and locked: ${wanted.join(", ")}. Pass "force": true to re-apply.`)
       continue
     }
@@ -195,6 +197,13 @@ export default async function setCategorySeo({ container }: ExecArgs) {
       logger.error(
         `Addresses pinned back for ${category.id}: ${moved.map(([locale, handle]) => `${locale} ${afterHandles[locale]} -> ${handle}`).join(", ")}`,
       )
+    }
+    // Mark the revision only after both translations and their addresses are in place.
+    // A retry can finish a partial update. Later deployments preserve merchant edits.
+    if (revision) {
+      await db("product_category").where({ id: category.id }).whereNull("deleted_at").update({
+        metadata: db.raw("metadata || jsonb_build_object('seo_copy_revision', ?::text)", [revision]),
+      })
     }
     logger.info(`Category copy applied: ${category.id} -> ${Object.entries(pinnedHandles).map(([locale, handle]) => `${locale}=${handle}`).join(", ")}`)
     updated++

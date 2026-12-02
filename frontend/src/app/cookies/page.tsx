@@ -8,7 +8,7 @@ import { languageAlternates } from "@/lib/seo"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getTranslations()
-  return { title: cookiePolicy[locale].title, alternates: languageAlternates("/cookies", locale) }
+  return { title: cookiePolicy[locale].title, description: cookiePolicy[locale].description, alternates: languageAlternates("/cookies", locale) }
 }
 
 export default async function CookiesPage() {
