@@ -9,7 +9,7 @@ import { cache } from "react"
 import { localizedText } from "@/lib/i18n/content"
 import { getImagesForVariant } from "@/lib/product-image"
 import { productJsonLd } from "@/lib/seo/product"
-import { siteUrl, serializeJsonLd, languageAlternates, pageRobots } from "@/lib/seo"
+import { siteUrl, serializeJsonLd, productMetaDescription, languageAlternates, pageRobots } from "@/lib/seo"
 import type { Locale } from "@/lib/i18n/config"
 import Link from "@/components/i18n/LocalizedLink"
 import { notFound } from "next/navigation"
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: {
   const product = await getProduct(handle, locale)
   if (!product) notFound()
   const title = localizedText(product, "title", product.title, locale)
-  const description = localizedText(product, "description", product.description || title, locale).replace(/<[^>]*>/g, "").slice(0, 160)
+  const description = productMetaDescription(localizedText(product, "description", product.description || title, locale), title)
   const url = siteUrl(productPath(product, locale))
   const images = getImagesForVariant(product).map(image => image.url)
   return { title: title + " | Tamir", description, alternates: englishReady(product) ? languageAlternates(productPath(product, "sr"), locale, productPath(product, "en")) : { canonical: url },

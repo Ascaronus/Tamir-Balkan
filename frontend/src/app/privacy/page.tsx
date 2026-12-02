@@ -8,7 +8,7 @@ import { languageAlternates, pageRobots } from "@/lib/seo"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getTranslations()
-  return { title: privacyPolicy[locale].title, alternates: languageAlternates("/privacy", locale), robots: await pageRobots() }
+  return { title: privacyPolicy[locale].title, description: privacyPolicy[locale].description, alternates: languageAlternates("/privacy", locale), robots: await pageRobots() }
 }
 
 export default async function PrivacyPage() {

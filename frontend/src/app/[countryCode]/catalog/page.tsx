@@ -59,7 +59,7 @@ export default async function CatalogPage({ params, searchParams }: {
       url: siteUrl(categoryPath(category, locale)),
       locale,
       products: initial.products,
-      breadcrumbNames: { home: t("catalog.home"), catalog: t("catalog.catalog") },
+      homeLabel: t("catalog.home"),
     })) }} /> : null}
   </div></StoreShell>
 }
@@ -83,7 +83,7 @@ export async function generateMetadata({ searchParams, params }: {
   if (page > 1) enCanonical.searchParams.set("page", String(page))
   const fallback = category
     ? locale === "sr" ? `${category.name} — TAMIR kolekcija. Pogledajte modele, boje, veličine i cene. Dostava širom Srbije.` : `${category.name} — TAMIR collection. Browse styles, colors, sizes and prices. Delivery across Serbia.`
-    : locale === "sr" ? "TAMIR — muška odeća i aksesoari za svakodnevne i posebne prilike. Istražite kape, šalove, košulje i kaiševe, uz dostavu širom Srbije." : "TAMIR — men's clothing and accessories for everyday wear and special occasions. Explore hats, scarves, shirts and belts, with delivery across Serbia."
+    : t("meta.description")
   // Merchant-authored category copy wins over the template, so GSC stops seeing
   // every collection landing with the same "Pogledajte modele, boje..." snippet.
   const description = category ? categoryMetaDescription(category, fallback) : fallback

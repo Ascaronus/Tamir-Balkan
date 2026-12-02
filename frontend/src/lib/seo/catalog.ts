@@ -30,7 +30,7 @@ export type CategoryJsonLdInput = {
   locale: Locale
   /** First-page products; canonical product URLs match the links the page itself renders. */
   products: Array<{ handle?: string | null; title?: string | null; metadata?: Record<string, unknown> | null }>
-  breadcrumbNames: { home: string; catalog: string }
+  homeLabel: string
 }
 
 /**
@@ -64,9 +64,8 @@ export function categoryJsonLd(input: CategoryJsonLdInput) {
   const breadcrumb = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: input.breadcrumbNames.home, item: absolute(prefix) },
-      { "@type": "ListItem", position: 2, name: input.breadcrumbNames.catalog, item: absolute(`${prefix}/catalog`) },
-      { "@type": "ListItem", position: 3, name: input.name, item: input.url },
+      { "@type": "ListItem", position: 1, name: input.homeLabel, item: absolute(prefix) },
+      { "@type": "ListItem", position: 2, name: input.name, item: input.url },
     ],
   }
   return [collection, breadcrumb]

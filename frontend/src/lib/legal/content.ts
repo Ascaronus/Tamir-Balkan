@@ -1,10 +1,11 @@
 import type { Locale } from "@/lib/i18n/config"
 
 type Section = { title: string; text: string }
-type LegalContent = { title: string; sections: Section[] }
+type LegalContent = { title: string; description: string; sections: Section[] }
 export const terms: Record<Locale, LegalContent> = {
   "sr": {
     "title": "TAMIR — Uslovi korišćenja",
+    "description": "Uslovi korišćenja sajta TAMIR. Pročitajte pravila za korisnički nalog, korišćenje kataloga i obrazaca za poručivanje.",
     "sections": [
       {
         "title": "1. O projektu",
@@ -42,6 +43,7 @@ export const terms: Record<Locale, LegalContent> = {
   },
   "en": {
     "title": "TAMIR — Terms of use",
+    "description": "Read the TAMIR terms of use for customer accounts, browsing the catalogue and using the ordering forms.",
     "sections": [
       {
         "title": "1. About the project",
@@ -80,13 +82,13 @@ export const terms: Record<Locale, LegalContent> = {
 }
 
 export const cookiePolicy: Record<Locale, LegalContent> = {
-  sr: { title: "TAMIR — Politika kolačića", sections: [
+  sr: { title: "TAMIR — Politika kolačića", description: "Saznajte koje kolačiće koristi TAMIR i kako da prihvatite ili odbijete analitiku ili promenite prethodni izbor.", sections: [
     { title: "Neophodno skladištenje", text: "Prodavnica koristi kolačiće i skladište pregledača za funkcije koje tražite. store_locale čuva ručno izabran jezik do godinu dana. tamir_consent_v1 čuva prihvatanje ili odbijanje analitike 180 dana. Lokalno skladište tb_cart_id pamti korpu, a kolačić tb_customer_session (httpOnly, nedostupan stranicama) čuva prijavu do odjave, uklanjanja ili prestanka važenja sesije. Podaci potvrde porudžbine gosta nalaze se u skladištu sesije kartice pregledača. Odbijanje analitike ne isključuje ove funkcije." },
     { title: "Opciona analitika", text: "Google Analytics (G-0L34ZN3ZB6) učitava se tek nakon prihvatanja. Prikuplja podatke o pregledima stranica, korišćenju sajta, uređaju i pregledaču, uz onlajn identifikatore. Google obrađuje ove podatke kao pružalac usluge; obrada može uključiti prenos podataka van Srbije. Kolačići _ga i _ga_* prepoznaju pregledač i sesije; podešeni su na najviše 180 dana od poslednjeg ažuriranja. Google signals i personalizacija oglasa nisu uključeni ovom integracijom. Analitički podaci nisu nužno anonimni." },
     { title: "Vaš izbor", text: "Prihvati analitiku i Odbij analitiku dostupni su na prvom dolasku. Bez izbora ili posle odbijanja Google tag se ne učitava. Izbor važi 180 dana, osim ako ranije obrišete podatke pregledača ili se verzija pravila promeni. Podešavanja kolačića u podnožju omogućavaju promenu izbora. Povlačenje saglasnosti briše dostupne analitičke kolačiće za ovaj sajt i ponovo učitava stranicu da zaustavi već učitanu analitiku. Ono ne briše automatski podatke ranije poslate Google-u." },
     { title: "Kontrola i informacije", text: "Kolačiće i lokalno skladište možete obrisati i u podešavanjima pregledača. Brisanje neophodnih podataka može odjaviti nalog ili ukloniti vezu sa korpom. Detalji o obradi ličnih podataka i ostvarivanju prava opisani su u Politici privatnosti. Dodatne informacije o Google-ovoj obradi dostupne su u politici navedenoj ispod." },
   ] },
-  en: { title: "TAMIR — Cookie policy", sections: [
+  en: { title: "TAMIR — Cookie policy", description: "Find out which cookies TAMIR uses and how to accept or decline analytics or change your cookie settings.", sections: [
     { title: "Essential storage", text: "The store uses cookies and browser storage for functions you request. store_locale saves your manual language choice for up to one year. tamir_consent_v1 remembers acceptance or rejection of analytics for 180 days. Local storage tb_cart_id remembers the cart, and the tb_customer_session cookie (httpOnly, unreadable by pages) maintains sign-in until logout, removal or session expiry. Guest order confirmation data is kept in the browser tab’s session storage. Rejecting analytics does not disable these functions." },
     { title: "Optional analytics", text: "Google Analytics (G-0L34ZN3ZB6) loads only after acceptance. It collects page views, site usage, device and browser information with online identifiers. Google processes this information as the service provider; processing may involve transfers outside Serbia. The _ga and _ga_* cookies recognise browsers and sessions and are configured for up to 180 days after their last update. This integration does not enable Google signals or advertising personalisation. Analytics data is not necessarily anonymous." },
     { title: "Your choice", text: "Accept analytics and Reject analytics are available on your first visit. Without a choice or after rejection, the Google tag is not loaded. Your choice lasts 180 days unless you clear browser data earlier or the policy version changes. Cookie settings in the footer lets you change your choice. Withdrawing consent deletes accessible analytics cookies for this site and reloads the page to stop previously loaded analytics. It does not automatically delete information already sent to Google." },
@@ -97,6 +99,7 @@ export const cookiePolicy: Record<Locale, LegalContent> = {
 export const privacyPolicy: Record<Locale, LegalContent> = {
   "sr": {
     "title": "TAMIR — Politika privatnosti",
+    "description": "Saznajte kako TAMIR obrađuje podatke o nalogu, porudžbinama i recenzijama i kako možete da ostvarite svoja prava.",
     "sections": [
       {
         "title": "Podaci u okviru projekta",
@@ -134,6 +137,7 @@ export const privacyPolicy: Record<Locale, LegalContent> = {
   },
   "en": {
     "title": "TAMIR — Privacy policy",
+    "description": "Learn how TAMIR handles account, order and review data, and how to exercise your privacy rights.",
     "sections": [
       {
         "title": "Data within this project",
