@@ -5,6 +5,7 @@ import {
   getCustomerSessionToken,
   proxyBackendUrl,
 } from "@/lib/auth/session"
+import { guardServiceHeaders } from "@/lib/guard-headers"
 
 /**
  * Серверный прокси к Medusa Store API (H4).
@@ -73,7 +74,7 @@ async function proxy(request: Request): Promise<NextResponse> {
     return badRequest("Invalid proxy target.")
   }
 
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...guardServiceHeaders() }
   for (const name of FORWARDED_HEADERS) {
     const value = request.headers.get(name)
     if (value && SAFE_HEADER_VALUE.test(value)) headers[name] = value

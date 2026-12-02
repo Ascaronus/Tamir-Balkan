@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getCustomerSessionToken, proxyBackendUrl, forwardedClientIp } from '@/lib/auth/session'
+import { guardServiceHeaders } from '@/lib/guard-headers'
 export const dynamic = 'force-dynamic'
 const guestCookie = 'tb_chat_guest'
 const paths = new Set([
@@ -89,7 +90,7 @@ async function proxy(request: Request) {
   if (request.method === 'POST' && !hasValidOrigin(request, url))
     return NextResponse.json({ code: 'INVALID_ORIGIN' }, { status: 403 })
   try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' },
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...guardServiceHeaders() },
       token = await getCustomerSessionToken()
     const cursor = request.headers.get('last-event-id')
     if (path === 'stream' && cursor && /^\d{1,19}$/.test(cursor)) headers['last-event-id'] = cursor
