@@ -57,6 +57,11 @@ function route({ customer = null, guest = null, response = { saved: true }, stat
         proxyBackendUrl: () => 'http://backend.test',
         forwardedClientIp: () => null,
       },
+      // The backend password gate is bypassed only by this server-side token;
+      // the harness supplies it so the assertion below pins the header.
+      '@/lib/guard-headers': {
+        guardServiceHeaders: () => ({ 'x-tamir-guard': 'test-service-token-0123456789abcdef' }),
+      },
     },
     {
       process: { env: { ...process.env, NEXT_PUBLIC_SITE_URL: siteUrl } },
@@ -102,6 +107,7 @@ test('chat BFF uses server session only and forwards SSE cursor without query to
     }),
   )
   assert.equal(r.calls[0].options.headers.authorization, 'Bearer real-session')
+  assert.equal(r.calls[0].options.headers['x-tamir-guard'], 'test-service-token-0123456789abcdef')
   assert.ok(!r.calls[0].url.includes('attacker'))
   const out = route()
   await out.GET(new Request('https://tamir.rs/api/chat/messages?id=1'))

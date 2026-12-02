@@ -1,4 +1,5 @@
 import Medusa from "@medusajs/js-sdk"
+import { guardServiceHeaders } from "@/lib/guard-headers"
 
 /** Fetch/Headers требуют ASCII; кириллица в URL из .env даёт ByteString error при сборке. */
 function assertAsciiUrl(label: string, value: string): string {
@@ -37,4 +38,7 @@ export const sdk = new Medusa({
   debug: process.env.NODE_ENV === "development",
   auth: { type: "session" },
   publishableKey: process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,
+  // На стенде включён парольный gate бэкенда: серверные вызовы SDK (RSC, sitemap)
+  // идут без куки gate, поэтому получают служебный заголовок. Из браузера он не шлётся.
+  globalHeaders: guardServiceHeaders(),
 })

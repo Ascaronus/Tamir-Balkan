@@ -7,6 +7,7 @@ const { createHash } = require("node:crypto")
 process.env.GUARD_PASSWORD_SHA256 = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
 process.env.GUARD_COOKIE_SECRET = "test-cookie-secret-0123456789abcdef0123456789"
 process.env.GUARD_ALLOW_CIDRS = "1.2.3.4"
+process.env.GUARD_SERVICE_TOKEN = "test-service-token-0123456789abcdef"
 
 require("ts-node/register/transpile-only")
 const guard = require("../src/api/guard")
@@ -27,7 +28,7 @@ function fakeRes() {
   }
 }
 
-function fakeReq({ method = "GET", path = "/", headers = {}, peer = "127.0.0.1", body, chunks } = {}) {
+function fakeReq({ method = "GET", path = "/", originalUrl, headers = {}, peer = "127.0.0.1", body, chunks } = {}) {
   const req = {
     method,
     path,
@@ -35,6 +36,9 @@ function fakeReq({ method = "GET", path = "/", headers = {}, peer = "127.0.0.1",
     socket: { remoteAddress: peer },
     scope: { resolve() { return { warn() {} } } },
   }
+  // Medusa вызывает глобальный middleware до роутера: у реального запроса путь в
+  // `originalUrl`, а `path` пустой/служебный. Фейк умеет оба варианта.
+  if (originalUrl !== undefined) req.originalUrl = originalUrl
   if (body !== undefined) req.body = body
   if (chunks) req[Symbol.asyncIterator] = async function* () { yield* chunks }
   return req
@@ -127,6 +131,53 @@ test("tailscale через cf-connecting-ip при loopback-пире прохо�
 test("публичный пир: заголовкам не верим, берём пир", () => {
   const req = fakeReq({ path: "/x", peer: "203.0.113.7", headers: { "cf-connecting-ip": "100.64.1.1" } })
   assert.equal(guard.clientIpForGuard(req), "203.0.113.7")
+})
+
+test("путь берём из originalUrl: path сломан, но /guard/check работает", async () => {
+  // Так ведёт себя реальный запрос в Medusa: глобальный middleware вызван до
+  // роутера, поэтому path служебный, а настоящий URL лежит в originalUrl.
+  const req = fakeReq({
+    path: "/", originalUrl: "/guard/check", peer: "127.0.0.1",
+    headers: { "cf-connecting-ip": "8.8.8.8", accept: "application/json" },
+  })
+  const res = fakeRes()
+  assert.equal(await runGuard(req, res), 0)
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual(res._json, { enabled: true, allowed: false })
+})
+
+test("originalUrl: query отбрасывается, /health и статика пропускаются", async () => {
+  for (const originalUrl of ["/health?probe=1", "/assets/admin.js", "/favicon.ico"]) {
+    const req = fakeReq({ path: "/", originalUrl, peer: "127.0.0.1", headers: { "cf-connecting-ip": "8.8.8.8", accept: "application/json" } })
+    assert.equal(await runGuard(req, fakeRes()), 1, `${originalUrl} должен проходить без gate`)
+  }
+})
+
+test("originalUrl: публичный /store/products без cookie -> 401", async () => {
+  const req = fakeReq({ path: "/", originalUrl: "/store/products?limit=2", peer: "127.0.0.1", headers: { "cf-connecting-ip": "8.8.8.8", accept: "application/json" } })
+  const res = fakeRes()
+  assert.equal(await runGuard(req, res), 0)
+  assert.equal(res.statusCode, 401)
+  assert.deepEqual(res._json, { code: "GUARD_PASSWORD_REQUIRED" })
+})
+
+test("служебный токен витрины проходит без cookie и с публичного IP", async () => {
+  const req = fakeReq({
+    path: "/", originalUrl: "/store/products", peer: "127.0.0.1",
+    headers: { "cf-connecting-ip": "109.245.65.212", accept: "application/json", "x-tamir-guard": "test-service-token-0123456789abcdef" },
+  })
+  assert.equal(await runGuard(req, fakeRes()), 1)
+})
+
+test("неверный или отсутствующий служебный токен обхода не даёт", async () => {
+  for (const header of ["x-tamir-guard", "x-tamir-guard-x"]) {
+    const headers = { "cf-connecting-ip": "109.245.65.212", accept: "application/json" }
+    if (header === "x-tamir-guard") headers[header] = "wrong-token"
+    const req = fakeReq({ path: "/", originalUrl: "/store/products", peer: "127.0.0.1", headers })
+    const res = fakeRes()
+    assert.equal(await runGuard(req, res), 0)
+    assert.equal(res.statusCode, 401, header)
+  }
 })
 
 test("браузер без cookie: GET text/html получает страницу gate", async () => {

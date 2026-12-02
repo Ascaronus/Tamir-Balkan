@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { forwardedClientIp, isSessionToken, proxyBackendUrl, setSessionCookie } from "@/lib/auth/session"
+import { guardServiceHeaders } from "@/lib/guard-headers"
 
 /**
  * Вход покупателя (H4). POST `/auth/customer/emailpass` вызывает сервер, а JWT
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     return jsonError(400, "invalid_request", "Email and password are required.")
   }
 
-  const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json" }
+  const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json", ...guardServiceHeaders() }
   // Лимитчик Medusa (H1) считает попытки по ip/почте: без корректного
   // x-forwarded-for все покупатели делили бы одну квоту на 127.0.0.1.
   const clientIp = forwardedClientIp(request.headers)

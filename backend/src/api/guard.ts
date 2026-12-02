@@ -33,6 +33,16 @@ function allowCidrs(): string[] {
   return (process.env.GUARD_ALLOW_CIDRS || "").split(",")
 }
 
+/**
+ * Общий токен для служебных запросов витрины (Next.js: RSC-страницы, sitemap,
+ * прокси `/api/medusa/*`). У серверных вызовов нет куки gate, и по IP витрину не
+ * отличить от посетителя: её запросы приходят через тот же cloudflared.
+ */
+function guardServiceToken(): string | null {
+  const value = (process.env.GUARD_SERVICE_TOKEN || "").trim()
+  return value.length >= 16 ? value : null
+}
+
 function isLoopback(value: string): boolean {
   return value === "127.0.0.1" || value === "::1" || value === "::ffff:127.0.0.1"
 }
@@ -48,6 +58,17 @@ export function clientIpForGuard(req: MedusaRequest): string | null {
   const chain = (Array.isArray(header) ? header.join(",") : header || "").split(",")
   // Правый элемент дописал наш cloudflared, поддельная цепочка клиента лежит левее.
   return chain[chain.length - 1]?.trim() || peer
+}
+
+/**
+ * Medusa навешивает глобальные middlewares до роутера, и `req.path` внутри них
+ * не равен URL запроса (на стенде `POST /guard/login` попадал в общую 401-ветку).
+ * Достоверный источник — сырой `originalUrl`/`url`; query отбрасываем.
+ */
+export function requestPathForGuard(req: MedusaRequest): string {
+  const raw = req.originalUrl || (req as { url?: unknown }).url || req.path || "/"
+  const path = typeof raw === "string" ? raw.split("?")[0] : "/"
+  return path.startsWith("/") ? path : `/${path}`
 }
 
 /** Tailscale-подсеть 100.64.0.0/10: администраторы проходят без пароля. */
@@ -179,6 +200,16 @@ function header(req: MedusaRequest, name: string): string {
   return Array.isArray(value) ? value.join(",") : value || ""
 }
 
+/** Служебный запрос витрины: заголовок с общим токеном (env GUARD_SERVICE_TOKEN). */
+function hasServiceAccess(req: MedusaRequest): boolean {
+  const expected = guardServiceToken()
+  if (!expected) return false
+  const given = Buffer.from(header(req, "x-tamir-guard").trim(), "utf8")
+  const want = Buffer.from(expected, "utf8")
+  if (given.length !== want.length) return false
+  return timingSafeEqual(given, want)
+}
+
 function wantsHtml(req: MedusaRequest): boolean {
   // Сама gate-форма отправляет urlencoded, поэтому content-type тоже признак браузера.
   return header(req, "accept").includes("text/html") || header(req, "content-type").includes("application/x-www-form-urlencoded")
@@ -275,7 +306,9 @@ function failClosed(req: MedusaRequest, res: MedusaResponse) {
 
 export function passwordGuard(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   if (!guardEnabled()) return next()
-  const path = req.path || "/"
+  // Серверные вызовы витрины идут через тот же tunnel и без куки gate — пускаем их по служебному токену.
+  if (hasServiceAccess(req)) return next()
+  const path = requestPathForGuard(req)
   // Health-check'и cloudflared и деплоя и статика доступны всем: gate не должен ломать мониторинг.
   if (path === "/health" || path.startsWith("/assets/") || path.startsWith("/app/assets/") || path.startsWith("/favicon")) return next()
   const ip = clientIpForGuard(req)

@@ -120,6 +120,33 @@ PM2-процессы называются так же, как на проде (`
 `scripts/lib/staging-release.sh` не даёт деплою пройти, если в env-файлах встречается
 прод-домен, прод-строка БД/Redis или адрес, не указывающий на `test.*`/loopback.
 
+### Password Gate (стенд под паролем)
+
+Стенд закрыт паролем: он гейтит **бэкенд** (`backend/src/api/guard.ts`), поэтому
+админка, `/store/*`, `/admin/*` и GraphQL требуют пароль, а витрина открывается только
+когда бэкенд её отдаёт. Настройки лежат в секретах, не в Git:
+
+| Файл | Переменные |
+| --- | --- |
+| `secrets/backend.env` | `GUARD_PASSWORD_SHA256` (hex SHA-256 пароля), `GUARD_COOKIE_SECRET` (HMAC cookie `tamir_guard`), `GUARD_ALLOW_CIDRS=100.64.0.0/10` (Tailscale), `GUARD_SERVICE_TOKEN` |
+| `secrets/frontend.env` | `GUARD_SERVICE_TOKEN` — то же значение, без префикса `NEXT_PUBLIC_` |
+
+Серверные вызовы витрины (`lib/medusa.ts`, роуты `api/medusa`, `api/chat`,
+`api/auth/login`) несут заголовок `x-tamir-guard` — витрина ходит в бэкенд через
+`test-api.tamir.rs`, то есть с тем же публичным IP, что и браузер, и отличить её по
+адресу нельзя. Это единственный обход кроме loopback и Tailscale; в браузер он не
+попадает.
+
+Деплой это проверяет косвенно: healthcheck `scripts/activate-release.sh` ждёт
+`http://127.0.0.1:3000/sitemap.xml`, а `sitemap.ts` вытаскивает каталог через API. Без
+совпадающего `GUARD_SERVICE_TOKEN` sitemap отвечает `500`, healthcheck не проходит и
+релиз откатывается, хотя `/health` (он публичный) отвечает `200`.
+
+Смена пароля: `printf '%s' "$PAROL" | sha256sum` → новое значение
+`GUARD_PASSWORD_SHA256`, вместе с ним меняются `GUARD_COOKIE_SECRET` и
+`GUARD_SERVICE_TOKEN`, затем `pm2 reload tamir-backend tamir-frontend` и
+`bash scripts/staging-smoke.sh`.
+
 ## Email: Mailpit Instead of Real SMTP
 
 Продуктовый код почты (`backend/src/utils/registration-email.ts`) требует `requireTLS` и порт
