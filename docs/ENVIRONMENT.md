@@ -45,6 +45,24 @@ MEDUSA_PUBLIC_BACKEND_URL=http://localhost:9000
 конфигурации нет. Перевод чата берёт ключ Google из базы, а при его отсутствии использует
 `GOOGLE_TRANSLATE_API_KEY` — тот же ключ, что и перевод каталога. Подробности: [TAMIR Chat](TAMIR-CHAT.md).
 
+### Password gate for a closed stand (`guard`)
+
+Включается только когда в окружении бэкенда есть оба значения; без них бэкенд
+ведёт себя как раньше и никаких проверок не делает.
+
+| Переменная | Что делает |
+|---|---|
+| `GUARD_PASSWORD_SHA256` | SHA-256 hex общего пароля стенда. Ровно 64 символа. Сам пароль нигде не хранится. |
+| `GUARD_COOKIE_SECRET` | HMAC-ключ подписи cookie `tamir_guard` (минимум 32 символа). Меняется вместе с паролем. |
+| `GUARD_ALLOW_CIDRS` | Список CIDR через запятую, которые проходят без пароля. На стенде `100.64.0.0/10` (Tailscale). Loopback (`127.0.0.0/8`, `::1`) пропускается всегда и вне списка. |
+| `GUARD_SERVICE_TOKEN` | Секретный заголовок `x-tamir-guard`, которым **витрина** (её серверные вызовы) обходит гейт: Next.js ходит в бэкенд с того же публичного IP, что и браузер, поэтому по IP его не отличить. Значение длиннее 16 символов, совпадает в `secrets/backend.env` и `secrets/frontend.env`. В `NEXT_PUBLIC_*` не попадает — в браузере заголовка нет. |
+
+Поведение: HTML-запросы получают страницу ввода пароля, JSON/API — `401
+GUARD_PASSWORD_REQUIRED`; логин `POST /guard/login` отдаёт cookie `tamir_guard`
+(7 дней), `POST /guard/logout` снимает её. `/health` и `/assets/guard/*`
+публичные. Ставится в `backend/src/api/middlewares.ts` последним, то есть после
+CORS и `express.json()`.
+
 ## Frontend: `frontend/.env.local`
 
 ```dotenv
@@ -53,6 +71,11 @@ NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_REPLACE_WITH_STORE_PUBLISHABLE_KEY
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=REPLACE_WITH_SITE_KEY
 ```
+
+`GUARD_SERVICE_TOKEN` (без префикса `NEXT_PUBLIC_`) добавляется только на закрытом
+стенде и только в файл секрета `secrets/frontend.env`: его читают серверные роуты
+`frontend/src/lib/guard-headers.ts`, а в браузер он попасть не должен. Префикс
+`NEXT_PUBLIC_` превратил бы обход гейта в публичный пароль.
 
 Для production: API `https://api.tamir.rs`, origin витрины `https://tamir.rs`, реальные publishable/Turnstile site keys. Publishable key привязывается к каналу продаж. Admin secret key вместо него использовать нельзя.
 
