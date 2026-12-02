@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { load, hooks, find } from '../test-support/component-harness.mjs'
 import * as paths from '../src/lib/i18n/paths.ts'
 import * as config from '../src/lib/i18n/config.ts'
-import { languageAlternates, siteUrl, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG } from '../src/lib/seo.ts'
+import { languageAlternates, siteUrl, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG, SEARCHABLE_HOSTS } from '../src/lib/seo.ts'
 
 const response = {
  redirect: (url, status) => ({url:String(url),status,headers:new Headers()}),
  rewrite: (url, options) => ({rewrite:String(url),...options}),
  next: options => ({next:true,headers:new Headers(),...options}),
 }
-const {proxy, config: proxyConfig}=load('frontend/src/proxy.ts',{'next/server':{NextResponse:response},'./lib/i18n/config':config,'./lib/i18n/paths':paths,'./lib/seo':{hostBlocksSearchEngines,ROBOTS_NOINDEX_TAG}},{Headers})
+const {proxy, config: proxyConfig}=load('frontend/src/proxy.ts',{'next/server':{NextResponse:response},'./lib/i18n/config':config,'./lib/i18n/paths':paths,'./lib/seo':{hostBlocksSearchEngines,ROBOTS_NOINDEX_TAG,SEARCHABLE_HOSTS}},{Headers,Response})
 function request(path, language, cookie, host='tamir.rs') {
  const url=new URL(path,`https://${host}`);url.clone=()=>{const copy=new URL(url);copy.clone=url.clone;return copy}
  return {nextUrl:url,headers:new Headers({'accept-language':language||'', 'x-tamir-locale':'en'}),cookies:{get:()=>cookie?{value:cookie}:undefined}}
@@ -55,6 +55,22 @@ test('entry redirect removes the reverse proxy internal port but preserves an ex
   req.nextUrl=new URL('https://localhost:3000/?q=hat')
   req.headers.set('host',host)
   assert.equal(proxy(req).url,`https://${host}/rs?q=hat`)
+ }
+})
+test('staging redirects stay on staging and unregistered hosts receive no redirect',()=>{
+ for (const [path, target] of [['/?q=hat', '/rs?q=hat'], ['/rs/cart?q=hat', '/rs/korpa?q=hat']]) {
+  const req=request(path, 'en')
+  req.headers.set('host','test.tamir.rs')
+  const staging=proxy(req)
+  assert.equal(staging.status,308)
+  assert.equal(staging.url,'https://test.tamir.rs'+target)
+  assert.match(staging.headers.get('x-robots-tag'),/noindex/)
+
+  req.headers.set('host','preview.invalid')
+  const unknown=proxy(req)
+  assert.equal(unknown.status,404)
+  assert.equal(unknown.headers.get('location'),null)
+  assert.match(unknown.headers.get('x-robots-tag'),/noindex/)
  }
 })
 test('localized navigation preserves filters, variants and fragments, leaving APIs and external links untouched',()=>{
