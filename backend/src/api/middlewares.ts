@@ -4,6 +4,7 @@ import { bannerUploadLimit } from "../utils/banner-media"
 import { authenticate, defineMiddlewares, type MedusaRequest, type MedusaResponse, type MedusaNextFunction } from "@medusajs/framework/http"
 import { catalogMiddlewares } from "../utils/catalog-http"
 import { loginRateLimit } from "../utils/login-rate-limit"
+import { passwordGuard } from "./guard"
 // New customer accounts must be created by the OTP verification route.
 // Blocking both legacy endpoints prevents bypass with an old unregistered JWT.
 function verifiedRegistrationRequired(_req: MedusaRequest, res: MedusaResponse, _next: MedusaNextFunction) {
@@ -41,6 +42,9 @@ function blockSearchEngines(req: MedusaRequest, res: MedusaResponse, next: Medus
 }
 export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   // "*" is the global bucket of the Medusa route sorter; a bare "/" matcher is dropped.
+  // The password gate runs first: on staging every public request must see the gate
+  // before any route handler, and the guard is a no-op without GUARD_PASSWORD_SHA256.
+  { matcher: "*", middlewares: [passwordGuard] },
   { matcher: "*", middlewares: [blockSearchEngines] },
   { matcher: "/store/customer-cart", methods: ["POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("customer", ["bearer", "session"])] },
   { matcher: "/store/carts/*", middlewares: [authenticate("customer", ["bearer", "session"], { allowUnauthenticated: true }), protectCustomerCart] },
