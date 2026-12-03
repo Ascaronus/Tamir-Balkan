@@ -37,6 +37,8 @@ export async function chatRequest<T = Record<string, unknown>>(
     cache: 'no-store',
     signal,
   })
+  // An upstream transport can reject the upload before it produces a JSON response.
+  if (action === 'image-message' && response.status === 413) throw Error('CHAT_IMAGE_TOO_LARGE')
   const data = await response.json()
   if (!response.ok) throw Error(data.code || 'CHAT_UNAVAILABLE')
   return data

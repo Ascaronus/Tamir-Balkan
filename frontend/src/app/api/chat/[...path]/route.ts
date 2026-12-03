@@ -108,9 +108,10 @@ async function proxy(request: Request) {
     }
     let body: string | undefined
     if (request.method === 'POST') {
+      const sizeError = path === 'image-message' ? 'CHAT_IMAGE_TOO_LARGE' : 'PAYLOAD_TOO_LARGE'
       const maxBytes = path === 'image-message' ? 7 * 1024 * 1024 : 8192
       if (Number(request.headers.get('content-length')) > maxBytes)
-        return NextResponse.json({ code: 'PAYLOAD_TOO_LARGE' }, { status: 413 })
+        return NextResponse.json({ code: sizeError }, { status: 413 })
       const reader = request.body?.getReader(),
         chunks: Uint8Array[] = []
       let size = 0
@@ -121,7 +122,7 @@ async function proxy(request: Request) {
           size += value.byteLength
           if (size > maxBytes) {
             await reader.cancel()
-            return NextResponse.json({ code: 'PAYLOAD_TOO_LARGE' }, { status: 413 })
+            return NextResponse.json({ code: sizeError }, { status: 413 })
           }
           chunks.push(value)
         }

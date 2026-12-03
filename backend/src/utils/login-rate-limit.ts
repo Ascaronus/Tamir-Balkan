@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 import { createHmac } from "node:crypto"
 import type { MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -35,11 +36,11 @@ function isLoopback(value: string): boolean {
  */
 export function clientIp(req: MedusaRequest): string | null {
   const peer = req.socket?.remoteAddress ?? null
-  if (peer && !isLoopback(peer)) return peer
+  if (!peer || !isLoopback(peer)) return peer
   const header = req.headers["x-forwarded-for"]
   const chain = (Array.isArray(header) ? header.join(",") : header || "").split(",")
   const rightmost = chain[chain.length - 1]?.trim()
-  if (rightmost && !isLoopback(rightmost)) return rightmost
+  if (rightmost && isIP(rightmost) && !isLoopback(rightmost)) return rightmost
   return peer
 }
 

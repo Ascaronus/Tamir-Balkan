@@ -71,7 +71,7 @@ medusaIntegrationTestRunner({
       expect(oversizedText.data).toEqual({ code: 'PAYLOAD_TOO_LARGE' })
       const oversizedImage = await api.post('/store/chat/image-message', { ...attachment, image: 'x'.repeat(7 * 1024 * 1024) }, cfg(a.id))
       expect(oversizedImage.status).toBe(413)
-      expect(oversizedImage.data).toEqual({ code: 'PAYLOAD_TOO_LARGE' })
+      expect(oversizedImage.data).toEqual({ code: 'CHAT_IMAGE_TOO_LARGE' })
       expect((await api.post('/store/chat/image-message', { ...attachment, image: 'data:image/svg+xml;base64,PHN2Zy8+' }, cfg(a.id))).status).toBe(400)
       expect((await api.get('/admin/tamir-chat/image?id=' + body.id + '&image=' + upload.data.id, cfg())).status).toBe(401)
 
