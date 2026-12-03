@@ -120,6 +120,47 @@ staging_db_user() {
   staging_psql_value "SELECT current_user;"
 }
 
+# Значение ключа из env-файла (кавычки и CR снимаются). Пустое значение = ключа нет.
+staging_env_value() {
+  local file="${1:?env file required}" key="${2:?key required}" value
+  [ -r "$file" ] || return 1
+  value="$(sed -n "s/^[[:space:]]*${key}=//p" "$file" | head -n1)"
+  value="${value%$'\r'}"
+  value="${value%\"}"; value="${value#\"}"
+  value="${value%\'}"; value="${value#\'}"
+  [ -n "$value" ] || return 1
+  printf '%s\n' "$value"
+}
+
+# Guard на стенде включает сам бэкенд по наличию GUARD_PASSWORD_SHA256, а витрина
+# обходит его по GUARD_SERVICE_TOKEN. Разъехались эти значения — витрина получает
+# 401 на /store/* из SSR: page'ы поднимаются без данных и smoke валляется уже после
+# переключения `current` (проверено живьём 2026-12-03). Поэтому согласованность
+# проверяем до pm2 start, а не постфактум в smoke.
+staging_validate_guard_env() {
+  local release_dir="${1:?Release directory required}"
+  local backend_env="$release_dir/backend/.env"
+  local frontend_env="$release_dir/frontend/.env.production.local"
+  local sha token_backend token_frontend
+  sha="$(staging_env_value "$backend_env" GUARD_PASSWORD_SHA256)" || {
+    echo "GUARD_PASSWORD_SHA256 не задан — парольный gate выключен."
+    return 0
+  }
+  if [[ ! $sha =~ ^[0-9a-fA-F]{64}$ ]]; then
+    staging_abort "GUARD_PASSWORD_SHA256 в $backend_env не похож на SHA-256 (нужно 64 hex-символа)"
+  fi
+  token_backend="$(staging_env_value "$backend_env" GUARD_SERVICE_TOKEN)" ||
+    staging_abort "Gate включён, а GUARD_SERVICE_TOKEN нет в $backend_env: витрина не сможет читать /store/*"
+  token_frontend="$(staging_env_value "$frontend_env" GUARD_SERVICE_TOKEN)" ||
+    staging_abort "Gate включён, а GUARD_SERVICE_TOKEN нет в $frontend_env: SSR витрины получит 401 от Medusa"
+  [ "$token_backend" = "$token_frontend" ] ||
+    staging_abort "GUARD_SERVICE_TOKEN различается в $backend_env и $frontend_env"
+  if [ -z "$(staging_env_value "$backend_env" GUARD_COOKIE_SECRET)" ]; then
+    staging_abort "GUARD_COOKIE_SECRET не задан при включённом gate: кука выпуск не устойчив"
+  fi
+  echo "Guard согласован: gate включён, сервисный токен общий (бэкенд + витрина)."
+}
+
 staging_pg_password() {
   [ -f "$STAGING_DOCKER_ENV_FILE" ] || staging_abort "Нет $STAGING_DOCKER_ENV_FILE"
   local pw

@@ -2,9 +2,9 @@
 # Комплексная проверка staging после деплоя (ТЗ: staging smoke suite).
 #
 # Проверяет: контейнеры, pm2-процессы, loopback-health, витрину, витринный API
-# (publishable key из staging-БД), почтовый тракт (отправка + приём в Mailpit),
-# публичные HTTPS-адреса и закрытие стенда от поисковиков, когда выпущен
-# cloudflared-туннель.
+# (publishable key из staging-БД), парольный gate бэкенда, почтовый тракт
+# (отправка + приём в Mailpit), публичные HTTPS-адреса и закрытие стенда от
+# поисковиков, когда выпущен cloudflared-туннель.
 #
 # Запуск: sudo -u actions-runner bash scripts/staging-smoke.sh
 set -Eeuo pipefail
@@ -66,6 +66,26 @@ frontend_port="${frontend_port:-$STAGING_FRONTEND_PORT}"
 api_base="$(staging_release_env "$eco" "$STAGING_PM2_BACKEND" MEDUSA_BACKEND_URL)"
 api_base="${api_base:-$STAGING_API_URL}"
 
+# --- Контекст парольного gate (backend/src/api/guard.ts) -----------------------
+# Gate на стенде включает сам бэкенд по наличию GUARD_PASSWORD_SHA256. Smoke ходит по
+# публичному адресу, поэтому запрос приходит с реальным IP Cloudflare: loopback- и
+# Tailscale-исключения на него не действуют, и guard режет витринный API 401-м
+# (код GUARD_PASSWORD_REQUIRED). Витрина (SSR/RSC и /api/medusa/*) обходит gate
+# служебным заголовком `x-tamir-guard`, поэтому и smoke обязан его слать: без него
+# store-проверки падают на живом стенде (ран 46999781751). Значения берём из env
+# активного релиза — того, что реально читает запущенный процесс.
+guard_sha="$(staging_env_value "$release_dir/backend/.env" GUARD_PASSWORD_SHA256 ||
+  staging_env_value "$STAGING_SECRETS_DIR/backend.env" GUARD_PASSWORD_SHA256 || true)"
+guard_token="$(staging_env_value "$release_dir/backend/.env" GUARD_SERVICE_TOKEN ||
+  staging_env_value "$STAGING_SECRETS_DIR/backend.env" GUARD_SERVICE_TOKEN || true)"
+guard_args=()
+if [ -n "$guard_token" ]; then
+  guard_args=(-H "x-tamir-guard: $guard_token")
+fi
+if [ -n "$guard_sha" ] && [ -z "$guard_token" ]; then
+  bad "gate включён (GUARD_PASSWORD_SHA256 задан), но GUARD_SERVICE_TOKEN нет в env релиза: витрина получит 401"
+fi
+
 # --- Loopback-вход приложений -----------------------------------------------
 check "backend http://127.0.0.1:${backend_port}/health" curl -fsS --max-time 20 "http://127.0.0.1:${backend_port}/health"
 check "frontend http://127.0.0.1:${frontend_port}/robots.txt" curl -fsS --max-time 30 -o /dev/null "http://127.0.0.1:${frontend_port}/robots.txt"
@@ -82,7 +102,7 @@ else
   # отвечает 404, поэтому проверяем тот метод, который реально существует.
   products_url="$api_base/store/products?limit=2"
   products_json="$STAGING_ROOT/logs/staging-smoke-products.json"
-  if curl -fsS --max-time 30 -H "x-publishable-api-key: $publishable" "$products_url" -o "$products_json"; then
+  if curl -fsS --max-time 30 -H "x-publishable-api-key: $publishable" "${guard_args[@]}" "$products_url" -o "$products_json"; then
     ok "store API: список продуктов (publishable key из БД)"
     if node -e 'const j=require(process.argv[1]); if(!Array.isArray(j.products)) process.exit(1)' "$products_json" 2>/dev/null; then
       ok "store API: ответ содержит products"
@@ -94,6 +114,42 @@ else
   fi
   admin_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$api_base/admin/store")"
   if [ "$admin_code" = "401" ]; then ok "admin API: без токена отвечает 401"; else bad "admin API: ожидаем 401, получили $admin_code"; fi
+
+  # --- Сам парольный gate -----------------------------------------------------
+  # Medusa проверяет publishable key раньше наших middlewares, поэтому закрытый gate
+  # виден только на запросе с валидным ключом: без ключа приходит 400 от Medusa.
+  if [ -n "$guard_sha" ]; then
+    guard_state="$(curl -s --max-time 20 "$api_base/guard/check" | tr -d '\r' )"
+    if printf '%s' "$guard_state" | grep -q '"enabled":true'; then
+      ok "guard: gate включён и без куки запрещает доступ ($(printf '%s' "$guard_state" | head -c 80))"
+    else
+      bad "guard: /guard/check не подтверждает включённый gate: ${guard_state:0:120}"
+    fi
+    blocked_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+      -H "x-publishable-api-key: $publishable" "$api_base/store/products?limit=1")"
+    blocked_body="$(curl -s --max-time 20 -H "x-publishable-api-key: $publishable" "$api_base/store/products?limit=1")"
+    allowed_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+      -H "x-publishable-api-key: $publishable" "${guard_args[@]}" "$api_base/store/products?limit=1")"
+    if [ "$blocked_code" = "401" ]; then
+      ok "guard: store API без служебного заголовка закрыт (401)"
+      if printf '%s' "$blocked_body" | grep -q 'GUARD_PASSWORD_REQUIRED'; then
+        ok "guard: 401 несёт код GUARD_PASSWORD_REQUIRED"
+      else
+        bad "guard: 401 без кода GUARD_PASSWORD_REQUIRED: ${blocked_body:0:120}"
+      fi
+    elif [ "$blocked_code" = "200" ]; then
+      notes+=("store API открыт gate'ом по IP (Tailscale/GUARD_ALLOW_CIDRS) — проверку закрытости пропускаем")
+    else
+      bad "guard: store API без служебного заголовка вернул $blocked_code, ожидали 401"
+    fi
+    if [ "$allowed_code" = "200" ]; then
+      ok "guard: служебный заголовок обходит gate (200)"
+    else
+      bad "guard: со служебным заголовком store API вернул $allowed_code, ожидали 200"
+    fi
+  else
+    notes+=("gate на стенде выключен (GUARD_PASSWORD_SHA256 не задан) — проверки gate пропущены")
+  fi
 fi
 
 # --- Почта: реальная отправка + приём в Mailpit ------------------------------
@@ -154,7 +210,7 @@ if staging_public_checks_enabled; then
   fi
   if [ -n "${publishable:-}" ]; then
     check "публичный ${STAGING_API_URL}/store/products с publishable key" \
-      curl -fsS --retry 5 --retry-delay 3 --max-time 30 -H "x-publishable-api-key: $publishable" -o /dev/null "${STAGING_API_URL}/store/products?limit=1"
+      curl -fsS --retry 5 --retry-delay 3 --max-time 30 -H "x-publishable-api-key: $publishable" "${guard_args[@]}" -o /dev/null "${STAGING_API_URL}/store/products?limit=1"
   fi
 else
   notes+=("Публичные HTTPS-проверки пропущены: нет $STAGING_TUNNEL_MARKER (scripts/staging-tunnel.sh)")

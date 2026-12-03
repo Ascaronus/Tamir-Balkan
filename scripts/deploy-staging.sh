@@ -104,6 +104,10 @@ cp "$STAGING_ENV_FILE" "$release_dir/backend/.env"
 cp "$STAGING_FRONTEND_ENV_FILE" "$release_dir/frontend/.env.production.local"
 chmod 600 "$release_dir/backend/.env" "$release_dir/frontend/.env.production.local"
 
+# До pm2 start: иначе рассогласованный gate всплывает только в smoke, когда `current`
+# уже переключён и стенд открыт релизом без данных.
+staging_validate_guard_env "$release_dir"
+
 staging_write_ecosystem "$release_dir"
 
 # Publishable key витрины берём из БД staging (свой канал, не прод).
