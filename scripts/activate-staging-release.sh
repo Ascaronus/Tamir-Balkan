@@ -37,9 +37,19 @@ rollback() {
   echo "Активация упала. Возвращаю предыдущие приложения staging." >&2
   pm2 delete "$STAGING_PM2_BACKEND" >/dev/null 2>&1 || true
   pm2 delete "$STAGING_PM2_FRONTEND" >/dev/null 2>&1 || true
-  if [ -f "$backup_dir/ecosystem.config.cjs" ] && pm2 start "$backup_dir/ecosystem.config.cjs"; then
+  # Экосистему берём из каталога предыдущего релиза, а не из копии в backups/: копия
+  # вычисляет `__dirname` уже от backups/<id>, и pm2 ищет start-server.mjs внутри
+  # бэкапа (проверено живьём 2026-12-03 — откат падал с «Script not found»).
+  previous_release="$(cat "$backup_dir/previous-release.txt" 2>/dev/null || true)"
+  rollback_ecosystem=""
+  if [ -n "$previous_release" ] && [ -f "$previous_release/ecosystem.config.cjs" ]; then
+    rollback_ecosystem="$previous_release/ecosystem.config.cjs"
+  elif [ -f "$backup_dir/ecosystem.config.cjs" ]; then
+    rollback_ecosystem="$backup_dir/ecosystem.config.cjs"
+  fi
+  if [ -n "$rollback_ecosystem" ] && pm2 start "$rollback_ecosystem"; then
     pm2 save --force
-    echo "Прежняя конфигурация восстановлена: $(cat "$backup_dir/previous-release.txt" 2>/dev/null || echo 'ecosystem из бэкапа')" >&2
+    echo "Прежняя конфигурация восстановлена: $rollback_ecosystem" >&2
   else
     # Откатывать некуда (первый релиз): поднимаем то, что собрали, чтобы стенд не лежал,
     # но деплой всё равно остаётся упавшим — причину видно в логах.
