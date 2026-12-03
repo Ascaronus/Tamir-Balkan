@@ -157,3 +157,18 @@ test('the throttle fails open when its secret or database is unavailable',async(
   assert.ok(second.nextCalled(),'a database outage must never block sign-in')
  }finally{process.env.REVIEW_RATE_SECRET=original}
 })
+
+test('OTP registration and password reset use separate client quotas behind the storefront proxy', async () => {
+ const { reviewSchema } = require('../src/utils/review-schema')
+ const { rateLimit } = require('../src/utils/review-http')
+ await db.raw(reviewSchema)
+ const first = fakeReq({ peer: '127.0.0.1', xff: '192.0.2.1' })
+ const second = fakeReq({ peer: '127.0.0.1', xff: '192.0.2.2' })
+ for (const action of ['registration-send-ip', 'registration-verify', 'password-reset-send-ip', 'password-reset-verify']) {
+  await rateLimit(first, action, 1)
+  await rateLimit(second, action, 1)
+  await assert.rejects(() => rateLimit(first, action, 1), { code: 'TOO_MANY_REQUESTS' })
+ }
+ await rateLimit(first, 'registration-send-email', 1, 'buyer@example.test')
+ await assert.rejects(() => rateLimit(second, 'registration-send-email', 1, 'buyer@example.test'), { code: 'TOO_MANY_REQUESTS' })
+})

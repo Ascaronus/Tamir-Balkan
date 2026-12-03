@@ -1,3 +1,4 @@
+import { clientIp } from "./login-rate-limit"
 import { createHmac } from "node:crypto"
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
@@ -29,7 +30,7 @@ export async function publishedProduct(req: MedusaRequest, id: unknown) {
 }
 export async function rateLimit(req: MedusaRequest, action: string, limit: number, identity?: string) {
   const db = reviewDb(req)
-  const key = hashIdentity(`${action}:${identity || req.ip || req.socket.remoteAddress || "unknown"}`)
+  const key = hashIdentity(`${action}:${identity ?? clientIp(req) ?? "unknown"}`)
   const { rows } = await db.raw(`INSERT INTO tamir_review_rate (key, count, expires_at) VALUES (?, 1, now() + interval '1 hour')
     ON CONFLICT (key) DO UPDATE SET count = CASE WHEN tamir_review_rate.expires_at < now() THEN 1 ELSE tamir_review_rate.count + 1 END,
     expires_at = CASE WHEN tamir_review_rate.expires_at < now() THEN now() + interval '1 hour' ELSE tamir_review_rate.expires_at END RETURNING count`, [key])

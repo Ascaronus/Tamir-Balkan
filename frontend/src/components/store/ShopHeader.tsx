@@ -9,12 +9,12 @@ import { HeaderAccount } from "@/components/auth/HeaderAccount"
 import { CategoryNavigation } from "./CategoryNavigation"
 import { DesignIcon } from "./DesignIcon"
 
-export function ShopHeader({ onOpenCatalog }: { countryCode?: "rs"; onOpenCatalog: () => void; menuOpen?: boolean }) {
+export function ShopHeader({ onOpenCatalog, menuOpen = false }: { countryCode?: "rs"; onOpenCatalog: () => void; menuOpen?: boolean }) {
   const t = useTranslations()
   return <header className="shop-header">
     <div className="shop-header-row store-container">
       <div className="header-tools">
-        <button type="button" onClick={onOpenCatalog} className="icon-button mobile-menu" aria-label={t("header.catalog")} aria-haspopup="dialog" aria-controls="store-sidebar"><DesignIcon name="menu" /></button>
+        <button type="button" onClick={onOpenCatalog} className="icon-button mobile-menu" aria-label={t("header.catalog")} aria-haspopup="dialog" aria-controls="store-sidebar" aria-expanded={menuOpen}><DesignIcon name="menu" /></button>
 
       </div>
       <Link href="/" className="brand-link" aria-label={t("header.homeAria")}><Image src="/tamir-logo.png" alt="TAMIR — Collection for men" width={2048} height={1613} sizes="(max-width: 900px) 94px, 120px" className="brand-logo" preload /></Link>

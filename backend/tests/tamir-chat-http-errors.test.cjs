@@ -18,13 +18,24 @@ const oversized = () => Object.assign(new Error('request entity too large'), {
   type: 'entity.too.large', status: 413, body: 'private message',
 })
 test('chat body parser errors return safe 413 responses without logging or reflecting private payloads', () => {
-  for (const path of ['/store/chat/messages', '/store/chat/image-message', '/admin/tamir-chat/settings']) {
+  for (const path of ['/store/chat/messages', '/store/wishlist', '/admin/tamir-chat/settings']) {
     const result = handle(path, oversized())
     assert.equal(result.status, 413)
     assert.deepEqual(result.body, { code: 'PAYLOAD_TOO_LARGE' })
     assert.equal(result.headers['Cache-Control'], 'no-store')
     assert.deepEqual(result.logs, [])
   }
+})
+test('image transport limits use the same code as the decoded image limit', () => {
+  const result = handle('/store/chat/image-message', oversized())
+  assert.equal(result.status, 413)
+  assert.deepEqual(result.body, { code: 'CHAT_IMAGE_TOO_LARGE' })
+})
+test('malformed chat JSON returns a client error without exposing the body', () => {
+  const result = handle('/store/chat/messages', { type: 'entity.parse.failed', status: 400, body: 'private message' })
+  assert.equal(result.status, 400)
+  assert.deepEqual(result.body, { code: 'INVALID_JSON' })
+  assert.deepEqual(result.logs, [])
 })
 test('chat error handler preserves Medusa authentication, authorization and unexpected-error behavior', () => {
   for (const [error, status] of [

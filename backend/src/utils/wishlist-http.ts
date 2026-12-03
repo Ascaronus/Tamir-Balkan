@@ -29,7 +29,7 @@ export async function availableFavoriteProduct(req: AuthenticatedMedusaRequest, 
   }
 }
 export function wishlistFailure(error: unknown, res: MedusaResponse) {
-  if (error instanceof WishlistError) return res.status(error.status).json({ code: error.code })
+  if (error instanceof WishlistError) return res.status(error.status).json({ code: error.code, message: error.code })
   if ((error as { code?: string })?.code === "23503") return res.status(404).json({ code: "PRODUCT_NOT_FOUND" })
   return res.status(503).json({ code: "WISHLIST_UNAVAILABLE" })
 }

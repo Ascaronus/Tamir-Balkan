@@ -288,7 +288,9 @@ test('image BFF forwards image identity with private no-store responses and boun
   assert.equal(r.calls[0].url, 'http://backend.test/store/chat/image?id=c&image=m')
   assert.equal(r.calls[0].options.headers.authorization, 'Bearer customer-token')
   assert.equal((await r.POST(post('image-message', { image: 'x'.repeat(9000) }))).status, 200)
-  assert.equal((await r.POST(post('image-message', { image: 'x'.repeat(7 * 1024 * 1024) }))).status, 413)
+  const rejected = await r.POST(post('image-message', { image: 'x'.repeat(7 * 1024 * 1024) }))
+  assert.equal(rejected.status, 413)
+  assert.equal(rejected.data.code, 'CHAT_IMAGE_TOO_LARGE')
   assert.equal((await r.POST(post('image-message', {}, 'https://evil.test'))).status, 403)
 })
 
