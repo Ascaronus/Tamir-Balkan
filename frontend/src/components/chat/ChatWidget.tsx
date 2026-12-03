@@ -351,7 +351,7 @@ function Session({ customer }: { customer: boolean }) {
                       onChange={(e) => setPhone(e.target.value)}
                     />
                   </label>
-                  <button className="button-primary" disabled={busy || !guestValid(name, email, phone)}>
+                  <button type="submit" className="button-primary" disabled={busy || !guestValid(name, email, phone)}>
                     {t('chat.start')}
                   </button>
                 </form>

@@ -40,12 +40,13 @@ function FilterForm({ filters, selection, basePath, onApply }: { filters: Catalo
   </form>
 }
 export function CatalogFilters({ filters, selection, basePath = "/rs/catalog" }: { filters: CatalogResult["filters"]; selection: CatalogSelection; basePath?: string }) {
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const t = useTranslations()
   const key = catalogParams(selection).toString()
   return <>
     <aside className="catalog-filter-desktop"><FilterForm key={key} filters={filters} selection={selection} basePath={basePath} /></aside>
-    <button className="button-secondary catalog-filter-toggle" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}><DesignIcon name="filter" />{t("design.filters")}{selection.size.length + selection.color.length > 0 && <span>({selection.size.length + selection.color.length})</span>}</button>
-    <dialog onPointerDown={trackDialogBackdropPress} onClick={event => dismissDialogFromBackdrop(event)} ref={dialog} className="filter-drawer" aria-label={t("design.filters")}><div className="flex items-center justify-between pb-6"><h2 className="text-2xl font-semibold">{t("design.filters")}</h2><button className="icon-button" type="button" aria-label={t("common.close")} onClick={() => dialog.current?.close()}><DesignIcon name="close" /></button></div><FilterForm key={key} filters={filters} selection={selection} basePath={basePath} onApply={() => dialog.current?.close()} /></dialog>
+    <button className="button-secondary catalog-filter-toggle" type="button" aria-haspopup="dialog" aria-controls="catalog-filter-drawer" aria-expanded={filtersOpen} onClick={() => dialog.current?.showModal()}><DesignIcon name="filter" />{t("design.filters")}{selection.size.length + selection.color.length > 0 && <span>({selection.size.length + selection.color.length})</span>}</button>
+    <dialog onPointerDown={trackDialogBackdropPress} onClick={event => dismissDialogFromBackdrop(event)} ref={dialog} id="catalog-filter-drawer" onToggle={event => setFiltersOpen(event.currentTarget.open)} aria-modal="true" className="filter-drawer" aria-label={t("design.filters")}><div className="flex items-center justify-between pb-6"><h2 className="text-2xl font-semibold">{t("design.filters")}</h2><button className="icon-button" type="button" aria-label={t("common.close")} onClick={() => dialog.current?.close()}><DesignIcon name="close" /></button></div><FilterForm key={key} filters={filters} selection={selection} basePath={basePath} onApply={() => dialog.current?.close()} /></dialog>
   </>
 }

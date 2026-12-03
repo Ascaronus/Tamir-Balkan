@@ -26,8 +26,11 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     for (const method of ["get", "post", "delete"] as const) {
       const response = method === "get" ? await api.get("/store/wishlist", config()) : method === "post" ? await api.post("/store/wishlist", { product_id: product.id }, config()) : await api.delete(`/store/wishlist/${product.id}`, config())
       expect(response.status).toBe(401)
+      expect(response.data).toMatchObject({ code: "LOGIN_REQUIRED", message: "LOGIN_REQUIRED" })
     }
     expect((await api.post("/store/wishlist", { product_id: product.id, customer_id: b.id }, config(a.id))).status).toBe(400)
+    const oversized = await api.post("/store/wishlist", { product_id: "x".repeat(3000) }, config(a.id))
+    expect(oversized.status).toBe(413)
     const saves = await Promise.all(Array.from({ length: 5 }, () => api.post("/store/wishlist", { product_id: product.id }, config(a.id))))
     expect(saves.map(r => r.status)).toEqual([200, 200, 200, 200, 200])
     expect((await api.get("/store/wishlist", config(a.id))).data.product_ids).toEqual([product.id])
