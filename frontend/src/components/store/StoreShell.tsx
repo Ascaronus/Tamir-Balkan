@@ -14,10 +14,15 @@ export function StoreShell({ children, countryCode, initialCategories, activeCat
   const menu = useRef<HTMLDialogElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const t = useTranslations()
+  function openMenu() {
+    if (!menu.current) return
+    menu.current.showModal()
+    setMenuOpen(true)
+  }
   return <LanguagePaths.Provider value={languagePaths}><CategoryProvider initialCategories={initialCategories} activeCategoryId={activeCategoryId}>
     <div className="store-shell">
-      <ShopHeader countryCode={countryCode} menuOpen={menuOpen} onOpenCatalog={() => menu.current?.showModal()} />
-      <dialog onPointerDown={trackDialogBackdropPress} onClick={event => dismissDialogFromBackdrop(event)} ref={menu} onToggle={event => setMenuOpen(event.currentTarget.open)} aria-modal="true" id="store-sidebar" className="navigation-drawer" aria-label={t("header.catalog")}>
+      <ShopHeader countryCode={countryCode} menuOpen={menuOpen} onOpenCatalog={openMenu} />
+      <dialog onPointerDown={trackDialogBackdropPress} onClick={event => dismissDialogFromBackdrop(event)} ref={menu} onClose={event => setMenuOpen(event.currentTarget.open)} aria-modal="true" id="store-sidebar" className="navigation-drawer" aria-label={t("header.catalog")}>
         <div className="flex items-center justify-between pb-6"><span className="text-lg font-semibold">{t("header.catalog")}</span><button className="icon-button" type="button" aria-label={t("common.close")} onClick={() => menu.current?.close()}><DesignIcon name="close" /></button></div>
         <CategoryNavigation onNavigate={() => menu.current?.close()} />
       </dialog>
