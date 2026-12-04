@@ -55,6 +55,8 @@ export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   // before any route handler, and the guard is a no-op without GUARD_PASSWORD_SHA256.
   { matcher: "*", middlewares: [passwordGuard] },
   { matcher: "*", middlewares: [blockSearchEngines] },
+  { matcher: "/admin/customers/:id/staff-link", methods: ["GET", "POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("user", ["session", "bearer"])] },
+  { matcher: "/store/customer-admin-link", methods: ["GET"], middlewares: [authenticate("customer", ["session", "bearer"])] },
   { matcher: "/store/customer-cart", methods: ["POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("customer", ["bearer", "session"])] },
   { matcher: "/store/carts/*", middlewares: [authenticate("customer", ["bearer", "session"], { allowUnauthenticated: true }), protectCustomerCart] },
   { matcher: "/admin/tamir-chat*", bodyParser: { sizeLimit: "32kb" }, middlewares: [authenticate("user", ["bearer", "session"])] },
