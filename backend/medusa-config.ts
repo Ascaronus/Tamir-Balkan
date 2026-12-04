@@ -61,6 +61,7 @@ module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     redisUrl: process.env.REDIS_URL,
+    redisOptions: { retryStrategy: attempt => Math.min(250 * 2 ** Math.min(attempt - 1, 7), 30_000) },
     http: {
       storeCors: process.env.STORE_CORS!,
       adminCors: process.env.ADMIN_CORS!,

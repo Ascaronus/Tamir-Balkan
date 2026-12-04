@@ -82,11 +82,45 @@ export const decimalRules = [
   },
 ]
 
+// These built-in login and order controls have no dashboard extension zone either.
+const accessibilityRules = [
+  {
+    suffix: "routes/login/login.tsx", anchor: "useSignInWithEmailPass();",
+    apply(code: string) {
+      // mutate invokes the existing onError/onSuccess handlers without rejecting the form promise.
+      code = replace(code, "const { mutateAsync, isPending } = useSignInWithEmailPass()", "const { mutate, isPending } = useSignInWithEmailPass()", 1)
+      code = replace(code, "await mutateAsync(", "mutate(", 1)
+      code = replace(code, 'className: "text-center", children:', 'role: "alert", className: "text-center", children:', 1)
+      return replace(code, 'className: "bg-ui-bg-base items-center p-2"', 'role: "alert", className: "bg-ui-bg-base items-center p-2"', 1)
+    },
+  },
+  {
+    suffix: "action-menu/action-menu.tsx", anchor: "var ActionMenu =",
+    apply(code: string) {
+      code = replace(code, 'variant = "transparent",', 'variant = "transparent", triggerTestId,', 1)
+      return replace(code, 'jsx(IconButton, { size: "small", variant,', 'jsx(IconButton, { "aria-label": groups.flatMap(group => group.actions.map(action => action.label)).join(", "), "data-testid": triggerTestId, size: "small", variant,', 1)
+    },
+  },
+  ...Object.entries({
+    customer: ["order-customer-actions"], fulfillment: ["order-fulfillment-actions", "order-shipment-actions"],
+    general: ["order-general-actions"], payment: ["order-payment-actions"],
+    summary: ["order-return-actions", "order-summary-actions"],
+  }).map(([section, ids]) => ({
+    suffix: `order-${section}-section/order-${section}-section.tsx`, anchor: "ActionMenu,",
+    apply(code: string) {
+      const pattern = /(\bActionMenu,\s*\{\s*)(groups:)/g
+      if ([...code.matchAll(pattern)].length !== ids.length) throw new Error(`Unexpected order menu structure: ${section}`)
+      let index = 0
+      return code.replace(pattern, (_, prefix, groups) => `${prefix}triggerTestId: "${ids[index++]}", ${groups}`)
+    },
+  })),
+]
+
 export function transformDecimalDashboard(code: string, helperDir: string, seen?: Set<string>) {
   let changed = false
   const transformed = code.split(/(?=^\/\/ src\/)/m).map(section => {
     const firstLine = section.split("\n", 1)[0]
-    const rule = decimalRules.find(rule => firstLine.endsWith(rule.suffix) && section.includes(rule.anchor))
+    const rule = [...decimalRules, ...accessibilityRules].find(rule => firstLine.endsWith(rule.suffix) && section.includes(rule.anchor))
     if (!rule) return section
     changed = true
     seen?.add(rule.suffix)
@@ -116,7 +150,7 @@ export function decimalAdminConfig(backendRoot: string) {
         for (const file of readdirSync(path.join(dashboardDir, "dist"))) {
           if (file.endsWith(".mjs")) transformDecimalDashboard(readFileSync(path.join(dashboardDir, "dist", file), "utf8"), helperDir, seen)
         }
-        for (const rule of decimalRules) if (!seen.has(rule.suffix)) throw new Error(`Missing admin decimal patch target: ${rule.suffix}`)
+        for (const rule of [...decimalRules, ...accessibilityRules]) if (!seen.has(rule.suffix)) throw new Error(`Missing admin decimal patch target: ${rule.suffix}`)
       },
       transform(code: string, id: string) {
         if (!id.replace(/\\/g, "/").includes("/@medusajs/dashboard/dist/") || !id.endsWith(".mjs")) return null

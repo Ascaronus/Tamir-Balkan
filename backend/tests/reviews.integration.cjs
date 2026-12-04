@@ -35,7 +35,7 @@ function req({customer='c1',body={},query={},params={},admin}={}) {
  return {body,query,params,headers:{},ip:'127.0.0.1',socket:{remoteAddress:'127.0.0.1'},auth_context:admin?{actor_id:admin,actor_type:'user'}:customer?{actor_id:customer,actor_type:'customer'}:{},scope:{resolve(key){
   if(key===K.PG_CONNECTION)return db
   if(key===M.CUSTOMER)return {retrieveCustomer:async id=>profiles[id]}
-  if(key===M.USER)return {retrieveUser:async id=>({id,email:id==='owner'?'admin@tamir.local':'vicommsk@gmail.com'})}
+  if(key===M.USER)return {listUsers:async ({id})=>id==='missing'?[]:[{id,email:id==='owner'?'admin@tamir.local':'vicommsk@gmail.com'}]}
   if(key===K.QUERY)return {graph:async({filters})=>({data:filters.id==='prod_1'?[{id:'prod_1',status:'published'}]:[]})}
   throw Error('Unexpected dependency '+key)
  }}}
@@ -82,6 +82,7 @@ test('only designated admin can access author emails and moderation',async()=>{
   const r=await call(adminList.GET,options);assert.equal(r.statusCode,403);assert.ok(!JSON.stringify(r.body).includes('private@example.test'))
   assert.equal((await call(adminChange.POST,{...options,params:{id:reviewId},body:{status:'hidden'}})).statusCode,403)
  }
+ const missing=await call(adminList.GET,{admin:'missing'});assert.equal(missing.statusCode,403);assert.equal(missing.body.code,'FORBIDDEN')
  const allowed=await call(adminList.GET,{admin:'owner'});assert.equal(allowed.statusCode,200);assert.ok(allowed.body.reviews.some(r=>r.author_email==='private@example.test'))
 })
 test('moderation changes average, preserves stars, audits and rejects stale writes',async()=>{

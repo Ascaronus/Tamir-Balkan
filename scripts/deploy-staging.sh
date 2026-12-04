@@ -207,7 +207,7 @@ moderator_email="admin@tamir.local"
 # сам адрес входа, а не id пользователя (замерено на стенде SELECT'ом), поэтому
 # JOIN "user" ON u.id = pi.entity_id даёт ложный ноль и деплой лезет пересоздавать
 # существующий аккаунт — `medusa user` падает с "Identity with email already exists".
-moderator_logins="$(staging_psql_value "SELECT count(*) FROM provider_identity WHERE entity_id = '$moderator_email' AND deleted_at IS NULL;" 2>/dev/null || echo 0)"
+moderator_logins="$(staging_psql_value "SELECT count(*) FROM provider_identity WHERE entity_id = '$moderator_email' AND deleted_at IS NULL;")"
 if [ "${moderator_logins:-0}" = "0" ]; then
   staging_note "Создаю модератора отзывов ($moderator_email)"
   # `medusa user` не идемпотентен (unique violation на email), поэтому сначала
@@ -231,6 +231,27 @@ EOF
     chmod 600 "$admin_file"
   fi
 fi
+
+# Repair only the moderator's emailpass identity if its former user was removed by a reseed.
+staging_psql_value "UPDATE auth_identity ai
+  SET app_metadata = coalesce(ai.app_metadata, '{}'::jsonb) || jsonb_build_object('user_id', u.id),
+      updated_at = now()
+  FROM provider_identity pi, \"user\" u
+  WHERE pi.auth_identity_id = ai.id AND pi.provider = 'emailpass'
+    AND pi.entity_id = '$moderator_email' AND u.email = pi.entity_id
+    AND ai.deleted_at IS NULL AND pi.deleted_at IS NULL AND u.deleted_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM \"user\" live
+                    WHERE live.id = ai.app_metadata->>'user_id' AND live.deleted_at IS NULL);" >/dev/null
+moderator_links="$(staging_psql_value "SELECT count(*) FROM provider_identity pi
+  JOIN auth_identity ai ON ai.id = pi.auth_identity_id AND ai.deleted_at IS NULL
+  JOIN \"user\" u ON u.id = ai.app_metadata->>'user_id' AND u.email = pi.entity_id AND u.deleted_at IS NULL
+  WHERE pi.provider = 'emailpass' AND pi.entity_id = '$moderator_email' AND pi.deleted_at IS NULL;")"
+if [ "$moderator_links" != "1" ]; then
+  echo "Staging moderator identity does not match a unique active user" >&2
+  exit 1
+fi
+
+staging_run "$release_dir" "$STAGING_PM2_BACKEND" npx --no-install medusa exec ./src/scripts/normalize-shipping-names.ts
 
 staging_note "Сборка витрины"
 (cd "$release_dir/frontend" && npm ci --no-audit --no-fund && npm run lint -- --quiet)

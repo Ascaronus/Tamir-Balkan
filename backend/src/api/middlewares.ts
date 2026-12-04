@@ -10,6 +10,15 @@ import { passwordGuard } from "./guard"
 function verifiedRegistrationRequired(_req: MedusaRequest, res: MedusaResponse, _next: MedusaNextFunction) {
   return res.status(403).json({ code: "EMAIL_VERIFICATION_REQUIRED", message: "EMAIL_VERIFICATION_REQUIRED" })
 }
+function normalizeShippingOptionName(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  for (const input of [req.body, req.validatedBody]) {
+    const option = input as { name?: unknown } | undefined
+    if (typeof option?.name !== "string") continue
+    option.name = option.name.trim()
+    if (!option.name) return res.status(400).json({ type: "invalid_data", message: "Shipping option name must not be blank" })
+  }
+  return next()
+}
 /** Public production API origins. Any other public host is a non-searchable instance. */
 const SEARCHABLE_API_HOSTS = new Set(["api.tamir.rs", "www.api.tamir.rs"])
 const NOINDEX_TAG = "noindex, nofollow, noarchive, nosnippet"
@@ -55,6 +64,8 @@ export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   { matcher: "/admin/homepage-banners*", bodyParser: { sizeLimit: `${Math.ceil(bannerUploadLimit()*4/3)+4096}b` }, middlewares: [authenticate("user", ["bearer", "session"])] },
   { matcher: "/store/wishlist", methods: ["GET", "POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("customer", ["bearer", "session"], { allowUnauthenticated: true })] },
   { matcher: "/store/wishlist/:productId", methods: ["DELETE"], middlewares: [authenticate("customer", ["bearer", "session"], { allowUnauthenticated: true })] },
+  { matcher: "/admin/shipping-options", methods: ["POST"], middlewares: [normalizeShippingOptionName] },
+  { matcher: "/admin/shipping-options/:id", methods: ["POST"], middlewares: [normalizeShippingOptionName] },
   { matcher: "/admin/products/:id/localized-url", methods: ["GET", "POST"], bodyParser: { sizeLimit: "8kb" }, middlewares: [authenticate("user", ["bearer", "session"])] },
   { matcher: "/admin/products/:id/option-translations/translate", methods: ["POST"], bodyParser: { sizeLimit: "64kb" }, middlewares: [authenticate("user", ["bearer", "session"])] },
   { matcher: "/admin/rozetka*", bodyParser: { sizeLimit: "25mb" }, middlewares: [authenticate("user", ["bearer", "session"])] },

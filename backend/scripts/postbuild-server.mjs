@@ -2,6 +2,7 @@
  * После `medusa build` Medusa v2 ожидает зависимости и .env внутри `.medusa/server`.
  * @see https://docs.medusajs.com/learn/build#start-built-medusa-application
  */
+import { configureSessionRedis } from "./configure-session-redis.mjs"
 import { copyFileSync, existsSync } from "node:fs"
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -24,6 +25,7 @@ const install = spawnSync("npm", ["install", "--omit=dev"], {
   shell: true,
 })
 if (install.status !== 0) process.exit(install.status ?? 1)
+configureSessionRedis(serverDir)
 
 if (existsSync(envSrc)) {
   copyFileSync(envSrc, envDest)

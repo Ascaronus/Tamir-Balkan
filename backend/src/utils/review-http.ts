@@ -18,7 +18,7 @@ export async function customerId(req: AuthenticatedMedusaRequest) {
 }
 export async function moderator(req: AuthenticatedMedusaRequest) {
   if (req.auth_context?.actor_type !== "user" || !req.auth_context.actor_id) throw new ReviewError(403, "FORBIDDEN")
-  const user = await req.scope.resolve(Modules.USER).retrieveUser(req.auth_context.actor_id)
+  const [user] = await req.scope.resolve(Modules.USER).listUsers({ id: req.auth_context.actor_id })
   if (!isReviewModerator(user)) throw new ReviewError(403, "FORBIDDEN")
   return user.id
 }

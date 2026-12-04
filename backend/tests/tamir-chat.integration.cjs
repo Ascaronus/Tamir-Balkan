@@ -14,6 +14,7 @@ const { setupChat } = require('../src/utils/chat/schema'),
   { settings, saveSettings, saveSecrets, publicSettings, secret } = require('../src/utils/chat/settings')
 const {
   startConversation,
+  deleteOwn,
   owned,
   listOwn,
   claimGuest,
@@ -125,6 +126,16 @@ test('SQL persistence, revision conflicts and encrypted secrets', async () => {
   assert.equal((await publicSettings(db)).title.en, 'Support')
   assert.equal((await publicSettings(db)).telegram, undefined)
   assert.ok(!JSON.stringify(await db('tamir_chat_secret')).includes('abcdefghijklmnopqrstuvxyz_test'))
+})
+test('a guest can retry deleting their conversation without touching another owner', async () => {
+  const first = await startConversation(db, {}, { locale: 'en', guest: { name: 'First' } })
+  const second = await startConversation(db, {}, { locale: 'en', guest: { name: 'Second' } })
+  const owner = { guestToken: first.guest_token }
+  await deleteOwn(db, second.conversation.id, owner)
+  assert.ok(await owned(db, second.conversation.id, { guestToken: second.guest_token }))
+  await Promise.all([deleteOwn(db, first.conversation.id, owner), deleteOwn(db, first.conversation.id, owner)])
+  assert.equal((await listOwn(db, owner)).length, 0)
+  await assert.rejects(deleteOwn(db, second.conversation.id, {}), /CHAT_NOT_FOUND/)
 })
 test('SQL guest restore, explicit claim, logout and changed profile', async () => {
   const g = await startConversation(db, {}, { locale: 'en', guest: { name: 'Marko' } }),

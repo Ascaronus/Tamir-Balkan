@@ -123,6 +123,7 @@ medusaIntegrationTestRunner({
             products: [
               {
                 title: "Catalog Test Tee",
+                subtitle: "100% cotton_size",
                 handle: "catalog-test-tee",
                 status: ProductStatus.PUBLISHED,
                 ...linked,
@@ -202,6 +203,23 @@ medusaIntegrationTestRunner({
         expect(alias.handle).toEqual("catalog-test-english-tee")
         const product = await db("product").where({ id: fixtures.teeId }).first()
         expect(product.metadata.en_handle).toEqual("catalog-test-english-tee")
+      })
+
+      it("handles literal search terms and rejects invalid listing parameters", async () => {
+        const get = (params: Record<string, string>) => api.get("/store/products", {
+          headers: { "x-publishable-api-key": fixtures.publishableKey },
+          params: { region_id: fixtures.regionId, ...params }, validateStatus: () => true,
+        })
+        for (const q of ["%", "_", "100% cotton_"]) {
+          const response = await get({ q })
+          expect(response.status).toBe(200)
+          expect(response.data.products.map((p: {id: string}) => p.id)).toEqual([fixtures.teeId])
+        }
+        const invalid: Record<string, string>[] = [{ limit: "-1" }, { offset: "-1" }, { order: "unknown_field" }]
+        for (const params of invalid) {
+          expect((await get(params)).status).toBe(400)
+        }
+        expect((await get({ order: "-created_at" })).status).toBe(200)
       })
 
       it("возвращает опубликованные товары sales channel с ценой и налогом региона", async () => {
