@@ -31,6 +31,17 @@ export async function owned(db: Knex, id: string, who: ChatIdentity, lock = fals
     throw new ChatError(404, 'CHAT_NOT_FOUND')
   return row
 }
+export async function deleteOwn(db: Knex, id: string, who: ChatIdentity) {
+  if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) throw new ChatError(404, 'CHAT_NOT_FOUND')
+  const query = db('tamir_chat_conversation').where({ id })
+  if (who.customerId) {
+    await query.where({ customer_id: who.customerId }).delete()
+  } else {
+    const owner = await guest(db, who.guestToken)
+    if (!owner) throw new ChatError(404, 'CHAT_NOT_FOUND')
+    await query.whereNull('customer_id').where({ guest_hash: owner.hash }).delete()
+  }
+}
 export function publicConversation(c: any) {
   return {
     id: c.id,

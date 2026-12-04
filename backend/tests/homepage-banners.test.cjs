@@ -22,7 +22,7 @@ test('upload validates signature, declared MIME, base64, size and rejects SVG',(
 test('banner management verifies user actor and explicit administrator permission',async()=>{
  await assert.rejects(()=>bannerAdmin({}),/Administrator/)
  await assert.rejects(()=>bannerAdmin({auth_context:{actor_type:'customer',actor_id:'cus_a'}}),/Administrator/)
- const req=email=>({auth_context:{actor_type:'user',actor_id:'user_a'},scope:{resolve:()=>({retrieveUser:async()=>({email})})}})
+ const req=email=>({auth_context:{actor_type:'user',actor_id:'user_a'},scope:{resolve:()=>({listUsers:async()=>email ? [{email}] : []})}})
  await assert.rejects(()=>bannerAdmin(req('employee@example.test')),/permission/)
  await bannerAdmin(req('admin@tamir.local'))
 })

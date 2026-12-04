@@ -8,6 +8,7 @@ import {
   claimGuest,
   customerMessage,
   customerView,
+  deleteOwn,
   listOwn,
   messages,
   owned,
@@ -53,9 +54,13 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     await limit(req, 'chat-' + action, action === 'session' ? 15 : action === 'image-message' ? 10 : 40)
     if (action === 'session') return res.json(await startConversation(db, who, body))
     if (action === 'claim') return res.json(await claimGuest(db, who))
+    if (action === 'delete') {
+      await deleteOwn(db, String(body?.id || ''), who)
+      return res.json({ deleted: true })
+    }
     const c = await owned(db, String(body?.id || ''), who),
       { config } = await settings(db)
-    if (!config.enabled && action !== 'delete') throw new ChatError(409, 'CHAT_DISABLED')
+    if (!config.enabled) throw new ChatError(409, 'CHAT_DISABLED')
     if (action === 'image-message') {
       const image = await prepareImage(body.image)
       const result = await appendMessage(db, c.id, 'customer', { text: body.text, clientId: body.clientId }, who.profile, who, image)
@@ -117,13 +122,6 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
           .update({ locale: body.locale, context: context ? JSON.stringify(context) : null })
       })
       return res.json({ saved: true })
-    }
-    if (action === 'delete') {
-      await db.transaction(async (trx) => {
-        await owned(trx, c.id, who, true)
-        await trx('tamir_chat_conversation').where({ id: c.id }).delete()
-      })
-      return res.json({ deleted: true })
     }
     throw new ChatError(404, 'CHAT_ENDPOINT_NOT_FOUND')
   } catch (e) {

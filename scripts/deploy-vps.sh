@@ -208,6 +208,10 @@ const decimals = spawnSync('npx', ['--no-install', 'medusa', 'exec', './src/scri
   cwd: app.cwd, env: { ...process.env, ...app.env }, stdio: 'inherit'
 })
 if (decimals.status !== 0) process.exit(decimals.status || 1)
+const shipping = spawnSync('npx', ['--no-install', 'medusa', 'exec', './src/scripts/normalize-shipping-names.ts'], {
+  cwd: app.cwd, env: { ...process.env, ...app.env }, stdio: 'inherit'
+})
+if (shipping.status !== 0) process.exit(shipping.status || 1)
 JS
 trap - ERR
 # Use the activation checks belonging to the selected, verified release.
