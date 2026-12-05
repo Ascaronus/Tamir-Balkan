@@ -17,7 +17,7 @@ type LoginFormProps = {
 export function LoginForm({ countryCode, next = "account", modal = false, onSuccess, onNavigate }: LoginFormProps) {
   const t = useTranslations()
   const router = useRouter()
-  const { login, isMutating } = useAuth()
+  const { login, isMutating, isReady } = useAuth()
   const submitting = useRef(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -35,10 +35,11 @@ export function LoginForm({ countryCode, next = "account", modal = false, onSucc
 
       </>}
       <form
+        method="post"
         className="mt-6 grid gap-4"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (submitting.current || isMutating) return
+          if (!isReady || submitting.current || isMutating) return
           submitting.current = true
           setError(null)
           try {
@@ -63,6 +64,7 @@ export function LoginForm({ countryCode, next = "account", modal = false, onSucc
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             name="email"
+            disabled={!isReady}
             autoComplete="username"
             type="email"
             required
@@ -78,6 +80,7 @@ export function LoginForm({ countryCode, next = "account", modal = false, onSucc
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             name="password"
+            disabled={!isReady}
             autoComplete="current-password"
             type="password"
             required
@@ -95,7 +98,7 @@ export function LoginForm({ countryCode, next = "account", modal = false, onSucc
 
         <button
           type="submit"
-          disabled={isMutating}
+          disabled={!isReady || isMutating}
           className="mt-2 inline-flex h-12 items-center justify-center rounded bg-[var(--store-accent)] hover:bg-[var(--store-accent-hover)] px-6 text-sm font-semibold text-white disabled:opacity-60"
         >
           {isMutating ? t("auth.login.signingIn") : t("auth.login.signIn")}
