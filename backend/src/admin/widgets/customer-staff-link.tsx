@@ -4,7 +4,7 @@ import { Button, Container, Heading, Input, Label, Text } from "@medusajs/ui"
 import { useEffect, useState } from "react"
 
 type Staff = { id: string; email: string; first_name?: string; last_name?: string }
-type Link = { id: string; user_id: string; email?: string | null }
+type Link = { mode: "admin" | "shortcut"; id: string; user_id: string; email?: string | null }
 type State = { link: Link | null }
 
 async function request<T>(path: string, body?: object): Promise<T> {
@@ -23,6 +23,7 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<Staff[] | null>(null)
   const [selected, setSelected] = useState<Staff | null>(null)
+  const [confirmGrant, setConfirmGrant] = useState(false)
   const [confirmRemoval, setConfirmRemoval] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -46,12 +47,13 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
     setBusy(true); setError("")
     try {
       setState(await request<State>(path, body))
+      setConfirmGrant(false)
       setResults(null); setSelected(null); setConfirmRemoval(false); setQuery("")
     } catch (e) {
       const conflict = (e as { status?: number }).status === 409
-      setError(conflict ? "Связь уже существует или изменилась. Проверьте оба аккаунта перед повтором." : (e as Error).message)
+      setError((e as Error).message)
       if (conflict) {
-        setSelected(null); setConfirmRemoval(false)
+        setSelected(null); setConfirmRemoval(false); setConfirmGrant(false)
         try { setState(await request<State>(path)) } catch { setState(null) }
       }
     } finally { setBusy(false) }
@@ -59,16 +61,23 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
 
   if (!state && !error) return null
   return <Container className="flex flex-col gap-y-3">
-    <Heading level="h2">Связь с сотрудником</Heading>
+    <Heading level="h2">Доступ к админке</Heading>
     {error && <Text role="alert">{error}</Text>}
     {state?.link ? <>
-      <Text>{customer.email} ↔ {state.link.email || state.link.user_id}</Text>
+      <Text>{state.link.mode === "admin" ? "Администратор" : "Ссылка на вход сотрудника"} · {state.link.email || state.link.user_id}</Text>
       {confirmRemoval ? <>
-        <Text>Убрать ссылку на админку у этого покупателя?</Text>
-        <Button disabled={busy} onClick={() => save({ action: "unlink", link_id: state.link!.id })}>Подтвердить отвязку</Button>
+        <Text>{state.link.mode === "admin" ? "Отозвать доступ? Текущая сессия потеряет доступ к данным админки." : "Убрать ссылку на админку у этого покупателя?"}</Text>
+        <Button disabled={busy} onClick={() => save({ action: "unlink", link_id: state.link!.id })}>{state.link.mode === "admin" ? "Подтвердить отзыв" : "Подтвердить отвязку"}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => setConfirmRemoval(false)}>Отмена</Button>
-      </> : <Button variant="secondary" onClick={() => setConfirmRemoval(true)}>Отвязать</Button>}
+      </> : <Button variant="secondary" onClick={() => setConfirmRemoval(true)}>{state.link.mode === "admin" ? "Отозвать доступ" : "Отвязать"}</Button>}
     </> : state && (customer.has_account ? <>
+      {confirmGrant ? <>
+        <Text>Дать {customer.email} полный доступ к Medusa Admin? Покупатель сможет войти со своим текущим паролем.</Text>
+        <Button disabled={busy} onClick={() => save({ action: "grant_admin" })}>Подтвердить назначение</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setConfirmGrant(false)}>Отмена</Button>
+      </> : <Button disabled={busy} onClick={() => { setConfirmGrant(true); setSelected(null); setResults(null) }}>Назначить администратором</Button>}
+      {!confirmGrant && <>
+      <Text>Можно также показать ссылку на вход существующему сотруднику. Он войдёт с учётной записью сотрудника.</Text>
       <form className="flex flex-col gap-y-2" onSubmit={event => { event.preventDefault(); void search() }}>
         <Label htmlFor="staff-link-query">Имя или почта сотрудника</Label>
         <Input id="staff-link-query" maxLength={254} value={query} disabled={busy}
@@ -85,6 +94,7 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
         <Text>Покупатель: {customer.email} · {customer.id}</Text>
         <Text>Сотрудник: {selected.email} · {selected.id}</Text>
         <Button disabled={busy} onClick={() => save({ action: "link", user_id: selected.id })}>Подтвердить привязку</Button>
+      </>}
       </>}
     </> : <Text>Для привязки покупателю нужно зарегистрироваться на витрине.</Text>)}
   </Container>

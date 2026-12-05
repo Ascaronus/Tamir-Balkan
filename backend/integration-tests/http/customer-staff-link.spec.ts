@@ -51,6 +51,35 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
       expect(history).toMatchObject({ linked_by: manager.id, unlinked_by: manager.id })
       await api.post(path(owner.id), link, manager.options)
       expect((await api.post(path(owner.id), unlink, manager.options)).status).toBe(409)
+      // A shortcut never changes credentials. Promotion is separate and requires a free customer.
+      expect((await api.post(path(owner.id), { action: "grant_admin" }, manager.options)).status).toBe(409)
+      expect((await api.post(path(other.id), { action: "grant_admin" }, staff.options)).status).toBe(403)
+      const grant = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
+      expect(grant).toMatchObject({ mode: "admin" })
+      expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
+      const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
+      const adminLogin = await api.post("/auth/user/emailpass", credentials)
+      const granted = { ...other.options, headers: { authorization: "Bearer " + adminLogin.data.token } }
+      expect((await api.get("/admin/users/me", granted)).data.user.id).toBe(grant.user_id)
+      expect((await api.get(store, other.options)).data.visible).toBe(true)
+      const session = await api.post("/auth/session", {}, granted)
+      const cookie = session.headers["set-cookie"][0].split(";")[0]
+      const sessionOptions = { ...granted, headers: { Cookie: cookie } }
+      expect((await api.get("/admin/orders", sessionOptions)).status).toBe(200)
+      const revoke = { action: "unlink", link_id: grant.id }
+      expect((await api.post(path(other.id), revoke, manager.options)).data.link).toBeNull()
+      expect((await api.get("/admin/orders", granted)).status).toBe(401)
+      expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)
+      expect((await api.get(store, other.options)).data.visible).toBe(false)
+      expect((await api.get("/store/customers/me", other.options)).data.customer.id).toBe(other.id)
+      const fresh = await api.post("/auth/user/emailpass", credentials)
+      expect((await api.get("/admin/users/me", { ...granted, headers: { authorization: "Bearer " + fresh.data.token } })).status).toBe(401)
+      const again = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
+      expect(again.user_id).not.toBe(grant.user_id)
+      expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)
+      expect((await api.post("/auth/token/refresh", {}, granted)).status).toBe(401)
+      expect((await api.post(path(other.id), revoke, manager.options)).status).toBe(409)
+      expect((await api.post(path(other.id), { action: "unlink", link_id: again.id }, manager.options)).data.link).toBeNull()
       await container.resolve(Modules.USER).softDeleteUsers([staff.id])
       expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
     } finally {

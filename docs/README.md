@@ -15,6 +15,9 @@
 - [Frontend](../frontend/README.md) и [Backend](../backend/README.md) — устройство приложений.
 - [История исправлений](../REPAIR-NOTES.md) — завершённые этапы, а не текущая инструкция деплоя.
 
+
+- [Доступ покупателя к Medusa Admin](CUSTOMER-ADMIN-ACCESS.md) — назначение, привязка к сотруднику и отзыв.
+
 ## Working with the Catalog
 
 - [Импорт через админку](ROZETKA-ADMIN-IMPORT.md).

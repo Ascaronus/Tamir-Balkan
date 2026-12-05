@@ -483,3 +483,7 @@ settings/operator/dialog/provider errors прошли. Проверка не п�
 релиза) и `test-support/production-chat.test.mjs` (CI); backend unit чата теперь 8, SQL-сценариев 15,
 frontend-тестов BFF/виджета 15. Актуальный состав — в каталоге выше; фактическое состояние
 production/staging и прогон чат-тестов на staging — в `TAMIR-CHAT-AUDIT-2026-11.md`.
+
+## Доступ покупателя к Medusa Admin (TB-22)
+
+В backend запустите `npm run test:integration:http -- customer-staff-link` с изолированной тестовой PostgreSQL по правилам этого репозитория. Проверяются реальный вход с исходным паролем, доступ по cookie и bearer, отзыв, повторное назначение и сохранение магазина. Браузерный E2E-38 в [QA-репозитории](https://github.com/Ascaronus/Tamir-QA-Automation/blob/main/tests/e2e/test_admin.py) проводит назначение и отзыв через карточку клиента, входит по ссылке и удаляет временного покупателя при завершении. [Настройка и поведение](CUSTOMER-ADMIN-ACCESS.md).

@@ -74,3 +74,14 @@ POST `/admin/products/:id/option-translations/translate` обязан (MUST) т�
 #### Scenario: Entering a fractional size
 - **WHEN** администратор вводит габарит или вес в штатной форме товара в виде `12,5`
 - **THEN** значение принимается и сохраняется как десятичное число через хелперы `optionalDecimal`/`nullableDecimal`/`parseDecimal`
+
+### Requirement: Customer administrator access
+
+Управляющий из `STAFF_LINK_MANAGER_IDS` SHALL назначать и отзывать доступ к Medusa Admin из карточки зарегистрированного покупателя. Обычная привязка к сотруднику SHALL сохранять свои прежние права и реквизиты.
+
+#### Scenario: Grant and revoke from a customer card
+
+- **WHEN** управляющий подтверждает назначение
+- **THEN** покупатель переходит по ссылке из шапки и входит в Medusa со своей почтой и паролем
+- **WHEN** управляющий подтверждает отзыв
+- **THEN** следующий запрос открытой сессии к защищённому admin API получает 401, вход покупателя в магазин остаётся доступным, а аудит сохраняет историю назначения

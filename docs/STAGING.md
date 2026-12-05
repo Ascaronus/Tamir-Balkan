@@ -415,3 +415,7 @@ URL, повторный деплой актуального SHA возвраща
 `systemctl show actions.runner.Ascaronus-Tamir-Balkan.tamir-staging-hp-mini.service -p User` отвечает
 `User=actions-runner`. Осталось не проверенным: реактивация pm2 после перезагрузки машины (юнит
 `pm2-resurrect.service` настроен, перезагрузку не выполняли).
+
+## Доступ к админке для E2E-38
+
+В секретном файле стенда `secrets/backend.env` задайте `STAFF_LINK_MANAGER_IDS` с ID того управляющего, чьи реквизиты использует QA (`MEDUSA_ADMIN_EMAIL`). После применения конфигурации проверьте блок **Доступ к админке** в карточке зарегистрированного покупателя. После обновления базы сверяйте ID заново. [Инструкция управляющего](CUSTOMER-ADMIN-ACCESS.md).
