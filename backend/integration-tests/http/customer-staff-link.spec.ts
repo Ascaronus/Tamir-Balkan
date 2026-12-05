@@ -51,8 +51,16 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     // A shortcut never changes credentials. Promotion is separate and requires a free customer.
     expect((await api.post(path(owner.id), { action: "grant_admin" }, manager.options)).status).toBe(409)
     expect((await api.post(path(other.id), { action: "grant_admin" }, other.options)).status).toBe(401)
+    const badgeIds = async (kind: "customers" | "users", ...ids: string[]) => {
+      const response = await api.get("/admin/assigned-admin-badges", { ...manager.options, params: { kind, ids: ids.join(",") } })
+      expect(response.status).toBe(200)
+      return response.data.ids
+    }
+    expect(await badgeIds("customers", owner.id, other.id)).toEqual([])
     const grant = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
     expect(grant).toMatchObject({ mode: "admin" })
+    expect(await badgeIds("customers", owner.id, other.id)).toEqual([other.id])
+    expect(await badgeIds("users", staff.id, grant.user_id)).toEqual([grant.user_id])
     expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
     const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
     const journal = "/admin/staff-activity?customer_id=" + other.id
@@ -100,6 +108,8 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     ]))
     const revoke = { action: "unlink", link_id: grant.id }
     expect((await api.post(path(other.id), revoke, manager.options)).data.link).toBeNull()
+    expect(await badgeIds("customers", other.id)).toEqual([])
+    expect(await badgeIds("users", grant.user_id)).toEqual([])
     expect((await api.post(path(third.id), { action: "grant_admin" }, sessionOptions)).status).toBe(401)
     expect((await api.get("/admin/orders", granted)).status).toBe(401)
     expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)

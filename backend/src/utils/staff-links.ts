@@ -103,13 +103,17 @@ export async function grantCustomerAdmin(db: Knex, customerId: string, manager: 
   })
 }
 
-export async function hasCurrentAdminGrant(db: Knex, userId: string, identityId: string) {
-  if (!userId.startsWith(grantUserPrefix)) return true
-  const grant = await db(table + " as l").join("user as u", "u.id", "l.user_id")
+export function activeAdminGrants(db: Knex) {
+  return db(table + " as l").join("user as u", "u.id", "l.user_id")
     .join("customer as c", "c.id", "l.customer_id").join("auth_identity as a", function () {
       this.on(db.raw("a.app_metadata->>'user_id' = u.id")).andOn(db.raw("a.app_metadata->>'customer_id' = c.id"))
-    }).where({ "l.user_id": userId, "a.id": identityId, "c.has_account": true })
-    .whereNull("l.unlinked_at").whereNull("u.deleted_at").whereNull("c.deleted_at").whereNull("a.deleted_at").first("l.id")
+    }).where({ "c.has_account": true })
+    .whereNull("l.unlinked_at").whereNull("u.deleted_at").whereNull("c.deleted_at").whereNull("a.deleted_at")
+}
+
+export async function hasCurrentAdminGrant(db: Knex, userId: string, identityId: string) {
+  if (!userId.startsWith(grantUserPrefix)) return true
+  const grant = await activeAdminGrants(db).where({ "l.user_id": userId, "a.id": identityId }).first("l.id")
   return Boolean(grant)
 }
 
