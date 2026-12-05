@@ -1,6 +1,6 @@
 # TAMIR Admin Extensions
 
-Сверено с кодом 11 октября 2026. Medusa Dashboard 2.13.1 собирается вместе с backend; рабочий адрес — `/app`.
+Сверено с кодом 5 декабря 2026. Medusa Dashboard 2.13.6 собирается вместе с backend; рабочий адрес — `/app`.
 
 ## Pages
 
