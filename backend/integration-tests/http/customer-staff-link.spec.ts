@@ -55,6 +55,10 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     expect(grant).toMatchObject({ mode: "admin" })
     expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
     const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
+    const journal = "/admin/staff-activity?customer_id=" + other.id
+    expect((await api.get(journal, manager.options)).data).toEqual({ tracked: true, entries: [], next: null })
+    const userJournal = "/admin/staff-activity?user_id=" + grant.user_id + "&kind=logins"
+    expect((await api.get(userJournal, manager.options)).data).toEqual({ tracked: true, entries: [], next: null })
     const adminLogin = await api.post("/auth/user/emailpass", credentials)
     const granted = { ...other.options, headers: { authorization: "Bearer " + adminLogin.data.token } }
     expect((await api.get("/admin/users/me", granted)).data.user.id).toBe(grant.user_id)
@@ -81,7 +85,9 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     }
     expect((await api.get("/admin/api-keys", granted)).status).toBe(403)
     expect((await api.get("/admin/staff-activity?user_id=" + staff.id, granted)).status).toBe(403)
-    const journal = "/admin/staff-activity?customer_id=" + other.id
+    const loginHistory = (await api.get(userJournal, manager.options)).data
+    expect(loginHistory.tracked).toBe(true)
+    expect(loginHistory.entries).toEqual([expect.objectContaining({ path: "/auth/user/emailpass", status: 200 })])
     const own = await api.get("/admin/staff-activity?user_id=me", granted)
     expect(own.status).toBe(200)
     expect(own.data.entries).toEqual(expect.arrayContaining([

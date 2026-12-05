@@ -47,6 +47,7 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
     setBusy(true); setError("")
     try {
       setState(await request<State>(path, body))
+      window.dispatchEvent(new CustomEvent("tamir:staff-access-changed", { detail: customer.id }))
       setConfirmGrant(false)
       setResults(null); setSelected(null); setConfirmRemoval(false); setQuery("")
     } catch (e) {

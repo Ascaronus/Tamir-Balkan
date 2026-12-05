@@ -2,7 +2,7 @@ import type { Knex } from "knex"
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { getAuthContextFromJwtToken } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { appointedAccess, isAppointed } from "./staff-access-policy"
+import { appointedAccess, grantUserPrefix, isAppointed } from "./staff-access-policy"
 import { hasCurrentAdminGrant } from "./staff-links"
 
 const table = "tamir_staff_activity"
@@ -69,14 +69,19 @@ export async function checkAdminGrant(req: AuthenticatedMedusaRequest, res: Medu
   return next()
 }
 
-export async function activityPage(db: Knex, target: { userId?: string; customerId?: string }, before?: string) {
+export async function activityPage(db: Knex, target: { userId?: string; customerId?: string }, before?: string, loginsOnly = false) {
   const query = db(table).select("id", "at", "method", "path", "status").orderBy("id", "desc").limit(21)
+  let tracked = isAppointed(target.userId)
   if (target.customerId) {
-    query.whereIn("user_id", db("tamir_customer_staff_link").select("user_id").where({ customer_id: target.customerId }))
+    const grants = db("tamir_customer_staff_link").where({ customer_id: target.customerId })
+      .whereRaw("left(user_id, ?) = ?", [grantUserPrefix.length, grantUserPrefix])
+    tracked = Boolean(await grants.clone().first("id"))
+    query.whereIn("user_id", grants.select("user_id"))
   } else {
     query.where({ user_id: target.userId })
   }
+  if (loginsOnly) query.where({ path: "/auth/user/emailpass", method: "POST" })
   if (before) query.where("id", "<", before)
   const rows = await query
-  return { entries: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19].id) : null }
+  return { tracked, entries: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19].id) : null }
 }
