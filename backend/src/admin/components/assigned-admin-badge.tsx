@@ -1,50 +1,56 @@
 import { Badge } from "@medusajs/ui"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, type ReactNode } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { useAppointedStaff } from "./staff-role"
+import { useAppointedStaff, useStaffViewer } from "./staff-role"
 
 type Kind = "customers" | "users"
 type BadgeMode = "admin" | "shortcut"
 type RecordWithId = { id: string }
 
+const Rows = createContext<Map<string, BadgeMode> | undefined>(undefined)
+
 function useBadges(kind: Kind, ids: string) {
+  const viewer = useStaffViewer()
   const limited = useAppointedStaff()
-  const [revision, refresh] = useState(0)
-  const [result, setResult] = useState<{ key: string; modes: Map<string, BadgeMode> }>()
-  const key = kind + ":" + ids + ":" + revision
+  const client = useQueryClient()
   useEffect(() => {
-    const reload = () => refresh(n => n + 1)
-    window.addEventListener("tamir:staff-access-changed", reload)
-    window.addEventListener("focus", reload)
+    const refresh = () => { void client.invalidateQueries({ queryKey: ["staff-badges", viewer] }) }
+    window.addEventListener("tamir:staff-access-changed", refresh)
+    const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("tamir-staff-access")
+    channel?.addEventListener("message", refresh)
     return () => {
-      window.removeEventListener("tamir:staff-access-changed", reload)
-      window.removeEventListener("focus", reload)
+      window.removeEventListener("tamir:staff-access-changed", refresh)
+      channel?.close()
     }
-  }, [])
-  useEffect(() => {
-    if (limited || !ids) return
-    const abort = new AbortController()
-    fetch("/admin/assigned-admin-badges?" + new URLSearchParams({ kind, ids }), {
-      credentials: "same-origin", cache: "no-store", signal: abort.signal,
-    }).then(async r => {
-      if (!r.ok) return
-      const data = await r.json()
+  }, [client, viewer])
+  const enabled = Boolean(viewer && ids && !limited)
+  const result = useQuery({
+    queryKey: ["staff-badges", viewer, kind, ids],
+    enabled, staleTime: 0, refetchOnMount: "always", retry: 2,
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/admin/assigned-admin-badges?" + new URLSearchParams({ kind, ids }), {
+        credentials: "same-origin", cache: "no-store", signal,
+      })
+      if (!response.ok) throw Error("Не удалось загрузить права")
+      const data: { ids: string[]; linked_ids: string[] } = await response.json()
       const modes = new Map<string, BadgeMode>()
       for (const id of data.ids) modes.set(id, "admin")
-      for (const id of data.linked_ids ?? []) modes.set(id, "shortcut")
-      if (!abort.signal.aborted) setResult({ key, modes })
-    }).catch(() => { /* Keep the email usable when badges cannot be loaded. */ })
-    return () => abort.abort()
-  }, [kind, ids, key, limited])
-  return !limited && result?.key === key ? result.modes : undefined
+      for (const id of data.linked_ids) modes.set(id, "shortcut")
+      return modes
+    },
+  })
+  return enabled ? result.data : undefined
 }
 
-export function useBadgeRows<T extends RecordWithId>(rows: T[] | undefined, kind: Kind) {
+export function BadgeScope({ kind, rows, children }: { kind: Kind; rows?: RecordWithId[]; children: ReactNode }) {
   const badges = useBadges(kind, (rows ?? []).map(row => row.id).join(","))
-  return useMemo(() => rows?.map(row => ({ ...row, tamirBadgeMode: badges?.get(row.id) })), [rows, badges])
+  return <Rows.Provider value={badges}>{children}</Rows.Provider>
 }
 
-export function BadgeEmail({ mode, children }: { mode?: BadgeMode; children: ReactNode }) {
+export function BadgeEmail({ id, mode: explicit, children }: { id?: string; mode?: BadgeMode; children: ReactNode }) {
+  const rows = useContext(Rows)
+  const mode = id ? rows?.get(id) : explicit
   if (!mode) return <>{children}</>
   return <span className="inline-flex max-w-full items-center gap-x-2">
     <span className="min-w-0 truncate">{children}</span>

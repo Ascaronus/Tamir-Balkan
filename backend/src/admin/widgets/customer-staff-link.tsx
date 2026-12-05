@@ -48,6 +48,11 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
     try {
       setState(await request<State>(path, body))
       window.dispatchEvent(new CustomEvent("tamir:staff-access-changed", { detail: customer.id }))
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("tamir-staff-access")
+        channel.postMessage("changed")
+        channel.close()
+      }
       setConfirmGrant(false)
       setResults(null); setSelected(null); setConfirmRemoval(false); setQuery("")
     } catch (e) {

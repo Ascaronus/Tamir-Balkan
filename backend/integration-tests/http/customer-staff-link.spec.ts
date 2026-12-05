@@ -110,6 +110,22 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
       expect.objectContaining({ method: "POST", path: "/auth/user/emailpass", status: 200 }),
       expect.objectContaining({ method: "DELETE", path: "/admin/users/" + staff.id, status: 403 }),
     ]))
+    const visits = "/admin/staff-activity/visits"
+    expect((await api.post(visits, { page: "/orders" }, manager.options)).status).toBe(403)
+    expect((await api.post(visits, { page: "/orders?email=private" }, granted)).status).toBe(400)
+    expect((await api.post(visits, { page: "/orders" }, granted)).status).toBe(204)
+    await db("tamir_staff_activity").insert(Array.from({ length: 22 }, () => ({
+      user_id: grant.user_id, method: "GET", path: "/admin/currencies", status: 304,
+    })))
+    const actions = (await api.get(journal + "&kind=actions", manager.options)).data.entries
+    expect(actions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ method: "VIEW", path: "/orders" }),
+      expect.objectContaining({ method: "POST", path: "/admin/product-tags" }),
+      expect.objectContaining({ method: "DELETE", status: 403 }),
+    ]))
+    expect(actions.some((e: { path: string; method: string }) =>
+      e.method === "GET" || [visits, "/auth/session"].includes(e.path))).toBe(false)
+    expect((await api.get(journal, manager.options)).data.entries[0]).toMatchObject({ path: "/admin/currencies", status: 304 })
     const issueCode = async () => {
       const response = await api.post(store, {}, other.options)
       expect(response.data.mode).toBe("admin")
