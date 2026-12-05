@@ -35,15 +35,24 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     expect((await api.get(path(a.id) + "?q=employee", a.options)).status).toBe(401)
     expect((await api.post(path(a.id), link, a.options)).status).toBe(401)
     expect((await api.get(path(a.id) + "?q=employee", manager.options)).data.users.map((u: { id: string }) => u.id)).toEqual([staff.id])
+    const badges = async (kind: "customers" | "users", ...ids: string[]) => {
+      const response = await api.get("/admin/assigned-admin-badges", { ...manager.options, params: { kind, ids: ids.join(",") } })
+      expect(response.status).toBe(200)
+      return response.data
+    }
     const responses = await Promise.all([a, b].map(c => api.post(path(c.id), link, manager.options)))
     expect(responses.map(r => r.status).sort()).toEqual([200, 409])
     const [owner, other] = responses[0].status === 200 ? [a, b] : [b, a]
     const first = (await api.post(path(owner.id), link, manager.options)).data.link
     expect((await api.get(store, owner.options)).data).toEqual({ visible: true })
     expect((await api.get(store, other.options)).data).toEqual({ visible: false })
+    expect(await badges("customers", owner.id, other.id)).toEqual({ ids: [], linked_ids: [owner.id] })
+    expect(await badges("users", staff.id, manager.id)).toEqual({ ids: [], linked_ids: [staff.id] })
     const unlink = { action: "unlink", link_id: first.id }
     expect((await api.post(path(owner.id), unlink, manager.options)).data.link).toBeNull()
     expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
+    expect(await badges("customers", owner.id)).toEqual({ ids: [], linked_ids: [] })
+    expect(await badges("users", staff.id)).toEqual({ ids: [], linked_ids: [] })
     const history = await db("tamir_customer_staff_link").where({ id: first.id }).first()
     expect(history).toMatchObject({ linked_by: manager.id, unlinked_by: manager.id })
     await api.post(path(owner.id), link, manager.options)
@@ -53,8 +62,14 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     expect((await api.post(path(other.id), { action: "grant_admin" }, other.options)).status).toBe(401)
     const grant = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
     expect(grant).toMatchObject({ mode: "admin" })
+    expect(await badges("customers", owner.id, other.id)).toEqual({ ids: [other.id], linked_ids: [owner.id] })
+    expect(await badges("users", staff.id, grant.user_id)).toEqual({ ids: [grant.user_id], linked_ids: [staff.id] })
     expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
     const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
+    const journal = "/admin/staff-activity?customer_id=" + other.id
+    expect((await api.get(journal, manager.options)).data).toEqual({ tracked: true, entries: [], next: null })
+    const userJournal = "/admin/staff-activity?user_id=" + grant.user_id + "&kind=logins"
+    expect((await api.get(userJournal, manager.options)).data).toEqual({ tracked: true, entries: [], next: null })
     const adminLogin = await api.post("/auth/user/emailpass", credentials)
     const granted = { ...other.options, headers: { authorization: "Bearer " + adminLogin.data.token } }
     expect((await api.get("/admin/users/me", granted)).data.user.id).toBe(grant.user_id)
@@ -81,7 +96,9 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     }
     expect((await api.get("/admin/api-keys", granted)).status).toBe(403)
     expect((await api.get("/admin/staff-activity?user_id=" + staff.id, granted)).status).toBe(403)
-    const journal = "/admin/staff-activity?customer_id=" + other.id
+    const loginHistory = (await api.get(userJournal, manager.options)).data
+    expect(loginHistory.tracked).toBe(true)
+    expect(loginHistory.entries).toEqual([expect.objectContaining({ path: "/auth/user/emailpass", status: 200 })])
     const own = await api.get("/admin/staff-activity?user_id=me", granted)
     expect(own.status).toBe(200)
     expect(own.data.entries).toEqual(expect.arrayContaining([
@@ -94,6 +111,8 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     ]))
     const revoke = { action: "unlink", link_id: grant.id }
     expect((await api.post(path(other.id), revoke, manager.options)).data.link).toBeNull()
+    expect(await badges("customers", other.id)).toEqual({ ids: [], linked_ids: [] })
+    expect(await badges("users", grant.user_id)).toEqual({ ids: [], linked_ids: [] })
     expect((await api.post(path(third.id), { action: "grant_admin" }, sessionOptions)).status).toBe(401)
     expect((await api.get("/admin/orders", granted)).status).toBe(401)
     expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)

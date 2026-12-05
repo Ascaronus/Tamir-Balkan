@@ -3,6 +3,6 @@ import type { AdminCustomer, DetailWidgetProps } from "@medusajs/framework/types
 import { StaffActivity } from "../components/staff-activity"
 
 export default function CustomerActivity({ data }: DetailWidgetProps<AdminCustomer>) {
-  return <StaffActivity key={data.id} target={"customer_id=" + encodeURIComponent(data.id)} hideEmpty />
+  return <StaffActivity key={data.id} target={"customer_id=" + encodeURIComponent(data.id)} />
 }
 export const config = defineWidgetConfig({ zone: "customer.details.after" })
