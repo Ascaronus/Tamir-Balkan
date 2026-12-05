@@ -54,10 +54,14 @@ export async function readStaffLink(db: Knex, customerId: string) {
   return row && { ...row, mode: row.user_id.startsWith(grantUserPrefix) ? "admin" : "shortcut" }
 }
 
+export function activeStaffLinks(db: Knex) {
+  return activeStaff(db).join(table + " as l", "l.user_id", "u.id")
+    .join("customer as c", "c.id", "l.customer_id")
+    .where("c.has_account", true).whereNull("c.deleted_at").whereNull("l.unlinked_at")
+}
+
 export async function mayShowAdminLink(db: Knex, customerId: string) {
-  const row = await activeStaff(db).join(table + " as l", "l.user_id", "u.id")
-    .join("customer as c", "c.id", "l.customer_id").where("c.id", customerId)
-    .where("c.has_account", true).whereNull("c.deleted_at").whereNull("l.unlinked_at").first("l.id")
+  const row = await activeStaffLinks(db).where("c.id", customerId).first("l.id")
   return Boolean(row)
 }
 

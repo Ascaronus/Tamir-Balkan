@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { activeAdminGrants } from "../../../utils/staff-links"
+import { activeAdminGrants, activeStaffLinks } from "../../../utils/staff-links"
 import { grantUserPrefix } from "../../../utils/staff-access-policy"
 
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
@@ -13,7 +13,14 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   }
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   const field = kind === "customers" ? "l.customer_id" : "l.user_id"
-  const active = await activeAdminGrants(db).whereIn(field, requested)
-    .whereRaw("left(l.user_id, ?) = ?", [grantUserPrefix.length, grantUserPrefix]).distinct().pluck(field)
-  return res.json({ ids: active })
+  const prefix = [grantUserPrefix.length, grantUserPrefix]
+  const grants = activeAdminGrants(db).whereIn(field, requested)
+    .whereRaw("left(l.user_id, ?) = ?", prefix).select({ id: field, mode: db.raw("'admin'") })
+  const shortcuts = activeStaffLinks(db).whereIn(field, requested)
+    .whereRaw("left(l.user_id, ?) <> ?", prefix).select({ id: field, mode: db.raw("'shortcut'") })
+  const rows = await grants.union(shortcuts)
+  return res.json({
+    ids: rows.filter(row => row.mode === "admin").map(row => row.id),
+    linked_ids: rows.filter(row => row.mode === "shortcut").map(row => row.id),
+  })
 }

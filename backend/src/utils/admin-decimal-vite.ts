@@ -88,7 +88,7 @@ const accessibilityRules = [
     suffix: "columns/use-customer-table-columns.tsx", anchor: "var useCustomerTableColumns",
     apply(code: string) {
       return replace(code, "cell: ({ getValue }) => /* @__PURE__ */ jsx5(EmailCell, { email: getValue() })",
-        "cell: ({ getValue, row }) => row.original.tamirAssignedAdmin ? jsx5(TamirBadgeEmail, { active: true, children: getValue() }) : jsx5(EmailCell, { email: getValue() })", 1)
+        "cell: ({ getValue, row }) => row.original.tamirBadgeMode ? jsx5(TamirBadgeEmail, { mode: row.original.tamirBadgeMode, children: getValue() }) : jsx5(EmailCell, { email: getValue() })", 1)
     },
   },
   {
@@ -96,7 +96,7 @@ const accessibilityRules = [
     apply(code: string) {
       code = replace(code, "const columns = useColumns();", 'const badgeRows = useTamirBadgeRows(users, "users"); const columns = useColumns();', 1)
       code = replace(code, "data: users,", "data: badgeRows,", 1)
-      return replace(code, "return row.original.email;", "return jsx(TamirBadgeEmail, { active: row.original.tamirAssignedAdmin, children: row.original.email });", 1)
+      return replace(code, "return row.original.email;", "return jsx(TamirBadgeEmail, { mode: row.original.tamirBadgeMode, children: row.original.email });", 1)
     },
   },
   {
