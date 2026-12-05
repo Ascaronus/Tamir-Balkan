@@ -14,6 +14,7 @@
     "cart": "Korpa",
     "cartAria": "Korpa",
     "catalog": "Katalog",
+    "adminEntryError": "Pristup administraciji nije dostupan. Vratite se u prodavnicu i proverite nalog.",
     "adminPanel": "Administracija",
     "homeAria": "Tamir Balkan — početna",
     "account": "Nalog",

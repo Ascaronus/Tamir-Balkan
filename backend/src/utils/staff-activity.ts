@@ -4,10 +4,11 @@ import { getAuthContextFromJwtToken } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { appointedAccess, grantUserPrefix, isAppointed } from "./staff-access-policy"
 import { hasCurrentAdminGrant } from "./staff-links"
+import { staffSignInPath } from "./staff-sign-in"
 
 const table = "tamir_staff_activity"
 
-async function record(db: Knex, user: string, method: string, path: string, res: MedusaResponse) {
+export async function recordStaffActivity(db: Knex, user: string, method: string, path: string, res: MedusaResponse) {
   // Persist before admission so an unavailable journal never permits an unlogged operation.
   const [row] = await db(table).insert({ user_id: user, method, path }).returning("id")
   let finalized = false
@@ -30,7 +31,7 @@ export async function recordAdminLogin(req: MedusaRequest, res: MedusaResponse, 
       .where({ "p.provider": "emailpass" }).whereRaw("lower(p.entity_id) = lower(?)", [email])
       .whereNull("a.deleted_at").whereNull("p.deleted_at").first("a.app_metadata")
     const id = identity?.app_metadata?.user_id
-    if (isAppointed(id)) await record(db, id, req.method, "/auth/user/emailpass", res)
+    if (isAppointed(id)) await recordStaffActivity(db, id, req.method, "/auth/user/emailpass", res)
   }
   return next()
 }
@@ -45,7 +46,7 @@ export async function recordCredentialAction(req: MedusaRequest, res: MedusaResp
     http.jwtPublicKey, http.jwtVerifyOptions ?? http.jwtOptions)
   const session = req.session?.auth_context
   const id = signed?.actor_id || (session?.actor_type === "user" ? session.actor_id : undefined)
-  if (id && isAppointed(id)) await record(req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION), id, req.method, path, res)
+  if (id && isAppointed(id)) await recordStaffActivity(req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION), id, req.method, path, res)
   return next()
 }
 
@@ -58,7 +59,7 @@ export async function checkAdminGrant(req: AuthenticatedMedusaRequest, res: Medu
   const path = raw.toLowerCase()
   const ordinaryPath = /^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+$/.test(path) && path.length <= 512
   const safePath = ordinaryPath ? raw.replace(/^(\/admin\/(?:api-keys|invites))\/.+$/i, "$1/[id]") : "/unrecognized"
-  await record(db, actor.actor_id, req.method, safePath, res)
+  await recordStaffActivity(db, actor.actor_id, req.method, safePath, res)
   if (path === "/auth/session" && req.method === "DELETE") return next()
   if (!await hasCurrentAdminGrant(db, actor.actor_id, actor.auth_identity_id)) {
     return res.status(401).json({ message: "Доступ к админке отозван" })
@@ -80,7 +81,7 @@ export async function activityPage(db: Knex, target: { userId?: string; customer
   } else {
     query.where({ user_id: target.userId })
   }
-  if (loginsOnly) query.where({ path: "/auth/user/emailpass", method: "POST" })
+  if (loginsOnly) query.where({ method: "POST" }).whereIn("path", ["/auth/user/emailpass", staffSignInPath])
   if (before) query.where("id", "<", before)
   const rows = await query
   return { tracked, entries: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19].id) : null }
