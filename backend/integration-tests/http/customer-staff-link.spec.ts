@@ -4,7 +4,7 @@ import { staffLinkSchema } from "../../src/utils/staff-links"
 
 jest.setTimeout(120000)
 medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) => {
-  it("links verified staff and customers one-to-one, authorizes managers and preserves removal history", async () => {
+  it("links verified staff and customers one-to-one, authorizes active Medusa admins and preserves removal history", async () => {
     const container = getContainer()
     const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
     const auth = container.resolve(Modules.AUTH)
@@ -30,32 +30,85 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     const store = "/store/customer-admin-link"
     const path = (id: string) => `/admin/customers/${id}/staff-link`
     const link = { action: "link", user_id: staff.id }
-    const oldManagers = process.env.STAFF_LINK_MANAGER_IDS
-    try {
-      process.env.STAFF_LINK_MANAGER_IDS = manager.id
-      expect((await api.get(store, { headers: { "x-publishable-api-key": keys[0].token }, validateStatus: () => true })).status).toBe(401)
-      expect((await api.get(store, a.options)).data).toEqual({ visible: false })
-      expect((await api.get(path(a.id) + "?q=employee", staff.options)).status).toBe(403)
-      expect((await api.post(path(a.id), link, staff.options)).status).toBe(403)
-      expect((await api.get(path(a.id) + "?q=employee", manager.options)).data.users.map((u: { id: string }) => u.id)).toEqual([staff.id])
-      const responses = await Promise.all([a, b].map(c => api.post(path(c.id), link, manager.options)))
-      expect(responses.map(r => r.status).sort()).toEqual([200, 409])
-      const [owner, other] = responses[0].status === 200 ? [a, b] : [b, a]
-      const first = (await api.post(path(owner.id), link, manager.options)).data.link
-      expect((await api.get(store, owner.options)).data).toEqual({ visible: true })
-      expect((await api.get(store, other.options)).data).toEqual({ visible: false })
-      const unlink = { action: "unlink", link_id: first.id }
-      expect((await api.post(path(owner.id), unlink, manager.options)).data.link).toBeNull()
-      expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
-      const history = await db("tamir_customer_staff_link").where({ id: first.id }).first()
-      expect(history).toMatchObject({ linked_by: manager.id, unlinked_by: manager.id })
-      await api.post(path(owner.id), link, manager.options)
-      expect((await api.post(path(owner.id), unlink, manager.options)).status).toBe(409)
-      await container.resolve(Modules.USER).softDeleteUsers([staff.id])
-      expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
-    } finally {
-      if (oldManagers === undefined) delete process.env.STAFF_LINK_MANAGER_IDS
-      else process.env.STAFF_LINK_MANAGER_IDS = oldManagers
+    expect((await api.get(store, { headers: { "x-publishable-api-key": keys[0].token }, validateStatus: () => true })).status).toBe(401)
+    expect((await api.get(store, a.options)).data).toEqual({ visible: false })
+    expect((await api.get(path(a.id) + "?q=employee", a.options)).status).toBe(401)
+    expect((await api.post(path(a.id), link, a.options)).status).toBe(401)
+    expect((await api.get(path(a.id) + "?q=employee", manager.options)).data.users.map((u: { id: string }) => u.id)).toEqual([staff.id])
+    const responses = await Promise.all([a, b].map(c => api.post(path(c.id), link, manager.options)))
+    expect(responses.map(r => r.status).sort()).toEqual([200, 409])
+    const [owner, other] = responses[0].status === 200 ? [a, b] : [b, a]
+    const first = (await api.post(path(owner.id), link, manager.options)).data.link
+    expect((await api.get(store, owner.options)).data).toEqual({ visible: true })
+    expect((await api.get(store, other.options)).data).toEqual({ visible: false })
+    const unlink = { action: "unlink", link_id: first.id }
+    expect((await api.post(path(owner.id), unlink, manager.options)).data.link).toBeNull()
+    expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
+    const history = await db("tamir_customer_staff_link").where({ id: first.id }).first()
+    expect(history).toMatchObject({ linked_by: manager.id, unlinked_by: manager.id })
+    await api.post(path(owner.id), link, manager.options)
+    expect((await api.post(path(owner.id), unlink, manager.options)).status).toBe(409)
+    // A shortcut never changes credentials. Promotion is separate and requires a free customer.
+    expect((await api.post(path(owner.id), { action: "grant_admin" }, manager.options)).status).toBe(409)
+    expect((await api.post(path(other.id), { action: "grant_admin" }, other.options)).status).toBe(401)
+    const grant = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
+    expect(grant).toMatchObject({ mode: "admin" })
+    expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
+    const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
+    const adminLogin = await api.post("/auth/user/emailpass", credentials)
+    const granted = { ...other.options, headers: { authorization: "Bearer " + adminLogin.data.token } }
+    expect((await api.get("/admin/users/me", granted)).data.user.id).toBe(grant.user_id)
+    expect((await api.get(store, other.options)).data.visible).toBe(true)
+    const session = await api.post("/auth/session", {}, granted)
+    const cookie = session.headers["set-cookie"][0].split(";")[0]
+    const sessionOptions = { ...granted, headers: { Cookie: cookie } }
+    expect((await api.get("/admin/orders", sessionOptions)).status).toBe(200)
+    expect((await api.post("/admin/product-tags", { value: "Staff access fixture" }, granted)).status).toBe(200)
+    const third = await account("customer", "delegated@example.test")
+    // Account administration stays with native staff. All targets here belong to this isolated fixture.
+    expect((await api.post(path(third.id), { action: "grant_admin" }, sessionOptions)).status).toBe(403)
+    expect((await api.post(path(other.id), { action: "unlink", link_id: grant.id }, granted)).status).toBe(403)
+    expect((await api.post("/admin/invites", { email: "invite@example.test" }, granted)).status).toBe(403)
+    expect((await api.delete("/admin/users/" + staff.id, granted)).status).toBe(403)
+    expect((await api.post("/admin/users/" + staff.id, { first_name: "Changed" }, granted)).status).toBe(403)
+    expect((await api.delete("/admin/customers/" + third.id, granted)).status).toBe(403)
+    expect((await api.post("/admin/customers/" + third.id, { email: "changed@example.test" }, granted)).status).toBe(403)
+    for (const actor of ["user", "customer"]) {
+      const email = actor === "user" ? "employee@example.test" : "delegated@example.test"
+      const changed = await api.post(`/auth/${actor}/emailpass/update`, { email, password: "unused-fixture-password" }, granted)
+      expect(changed.status).toBe(401)
+      expect((await api.post(`/auth/${actor}/emailpass`, { email, password: "local-fixture-password" })).status).toBe(200)
     }
+    expect((await api.get("/admin/api-keys", granted)).status).toBe(403)
+    expect((await api.get("/admin/staff-activity?user_id=" + staff.id, granted)).status).toBe(403)
+    const journal = "/admin/staff-activity?customer_id=" + other.id
+    const own = await api.get("/admin/staff-activity?user_id=me", granted)
+    expect(own.status).toBe(200)
+    expect(own.data.entries).toEqual(expect.arrayContaining([
+      expect.objectContaining({ method: "POST", path: "/auth/customer/emailpass/update", status: 401 }),
+      expect.objectContaining({ method: "POST", path: "/admin/product-tags", status: 200 }),
+      expect.objectContaining({ method: "GET", path: "/admin/orders", status: 200 }),
+      expect.objectContaining({ method: "POST", path: "/auth/session", status: 200 }),
+      expect.objectContaining({ method: "POST", path: "/auth/user/emailpass", status: 200 }),
+      expect.objectContaining({ method: "DELETE", path: "/admin/users/" + staff.id, status: 403 }),
+    ]))
+    const revoke = { action: "unlink", link_id: grant.id }
+    expect((await api.post(path(other.id), revoke, manager.options)).data.link).toBeNull()
+    expect((await api.post(path(third.id), { action: "grant_admin" }, sessionOptions)).status).toBe(401)
+    expect((await api.get("/admin/orders", granted)).status).toBe(401)
+    expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)
+    expect((await api.get(store, other.options)).data.visible).toBe(false)
+    expect((await api.get("/store/customers/me", other.options)).data.customer.id).toBe(other.id)
+    expect((await api.get(journal, manager.options)).data.entries.length).toBeGreaterThan(0)
+    const fresh = await api.post("/auth/user/emailpass", credentials)
+    expect((await api.get("/admin/users/me", { ...granted, headers: { authorization: "Bearer " + fresh.data.token } })).status).toBe(401)
+    const again = (await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link
+    expect(again.user_id).not.toBe(grant.user_id)
+    expect((await api.get("/admin/orders", sessionOptions)).status).toBe(401)
+    expect((await api.post("/auth/token/refresh", {}, granted)).status).toBe(401)
+    expect((await api.post(path(other.id), revoke, manager.options)).status).toBe(409)
+    expect((await api.post(path(other.id), { action: "unlink", link_id: again.id }, manager.options)).data.link).toBeNull()
+    await container.resolve(Modules.USER).softDeleteUsers([staff.id])
+    expect((await api.get(store, owner.options)).data).toEqual({ visible: false })
   })
 } })

@@ -9,15 +9,15 @@ import {customerDisplayName} from '../src/lib/auth/customer-display-name.ts'
 const messages=Object.fromEntries(['en','sr'].map(l=>[l,JSON.parse(readFileSync(new URL(`../src/messages/${l}.json`,import.meta.url),'utf8'))]))
 const copy={sr:{signIn:'Prijavi se',signUp:'Registruj se',email:'Email adresa',password:'Lozinka',forgot:'Zaboravili ste lozinku?',failed:'Neuspela prijava',menu:['Moj nalog','Moje porudžbine','Odjavi se'],register:'/rs/nalog/registracija',reset:'/rs/nalog/zaboravljena-lozinka'},en:{signIn:'Sign in',signUp:'Sign up',email:'Email address',password:'Password',forgot:'Forgot password?',failed:'Login failed',menu:['My account','My orders','Sign out'],register:'/en/account/register',reset:'/en/account/forgot-password'}}
 function form(locale,login=async()=>{},props={}){
- const h=hooks(),calls={routes:[],success:0,navigation:0};let busy=false
+ const h=hooks(),calls={routes:[],success:0,navigation:0};let busy=false,ready=true
  const {LoginForm}=load('frontend/src/components/auth/LoginForm.tsx',{
   react:h.react,'@/components/i18n/LocalizedLink':{default:'Link'},
   '@/components/i18n/useLocalizedRouter':{useLocalizedRouter:()=>({push:p=>calls.routes.push(p)})},
   '@/components/i18n/LocaleProvider':{useTranslations:()=>createTranslator(messages[locale])},
-  '@/components/auth/AuthProvider':{useAuth:()=>({login,isMutating:busy})},
+  '@/components/auth/AuthProvider':{useAuth:()=>({login,isMutating:busy,isReady:ready})},
  },{Error})
  const render=()=>h.render(()=>LoginForm({countryCode:'rs',modal:true,onSuccess:()=>calls.success++,onNavigate:()=>calls.navigation++,...props}))
- return {render,calls,setBusy:v=>busy=v}
+ return {render,calls,setBusy:v=>busy=v,setReady:v=>ready=v}
 }
 function all(tree,predicate){const out=[];function visit(n){if(Array.isArray(n))return n.forEach(visit);if(n&&typeof n==='object'){if(predicate(n))out.push(n);visit(n.props?.children)}}visit(tree);return out}
 const submit=tree=>find(tree,n=>n.type==='form').props.onSubmit({preventDefault(){}})
@@ -49,6 +49,19 @@ for(const locale of ['sr','en']){
   await submit(p.render());assert.deepEqual(args,['person@example.test','test-only-password']);assert.equal(p.calls.success,1);assert.deepEqual(p.calls.routes,[])
  })
 }
+test('component: the login form waits for initialization and submits credentials by POST',async()=>{
+ let attempts=0
+ const p=form('en',async()=>{attempts++},{modal:false})
+ p.setReady(false)
+ const tree=p.render()
+ assert.equal(find(tree,n=>n.type==='form').props.method,'post')
+ assert.ok(all(tree,n=>n.type==='input'||n.type==='button').every(n=>n.props.disabled))
+ await submit(tree)
+ assert.equal(attempts,0)
+ p.setReady(true)
+ await submit(p.render())
+ assert.equal(attempts,1)
+})
 test('component: rapid duplicate submissions use one authentication request',async()=>{
  let finish,count=0;const p=form('en',()=>{count++;return new Promise(r=>finish=r)});const first=submit(p.render());const second=submit(p.render());await second;assert.equal(count,1)
  p.setBusy(true);assert.equal(find(p.render(),n=>n.type==='button').props.disabled,true)

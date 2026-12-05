@@ -1,3 +1,4 @@
+import { checkAdminGrant, recordAdminLogin, recordCredentialAction } from "../utils/staff-activity"
 import { chatBodyErrorHandler } from "../utils/chat/http-errors"
 import { protectCustomerCart } from "../utils/customer-cart"
 import { bannerUploadLimit } from "../utils/banner-media"
@@ -55,6 +56,13 @@ export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   // before any route handler, and the guard is a no-op without GUARD_PASSWORD_SHA256.
   { matcher: "*", middlewares: [passwordGuard] },
   { matcher: "*", middlewares: [blockSearchEngines] },
+  { matcher: "/admin/*", middlewares: [checkAdminGrant] },
+  { matcher: "/admin/staff-activity", methods: ["GET"], middlewares: [authenticate("user", ["session", "bearer"])] },
+  { matcher: "/auth/*", methods: ["POST"], middlewares: [recordCredentialAction] },
+  { matcher: "/auth/user/emailpass", methods: ["POST"], middlewares: [recordAdminLogin] },
+  { matcher: "/auth/session", methods: ["POST"], middlewares: [authenticate("*", "bearer", { allowUnregistered: true }), checkAdminGrant] },
+  { matcher: "/auth/session", methods: ["DELETE"], middlewares: [authenticate("*", "session"), checkAdminGrant] },
+  { matcher: "/auth/token/refresh", methods: ["POST"], middlewares: [authenticate("*", "bearer", { allowUnregistered: true }), checkAdminGrant] },
   { matcher: "/admin/customers/:id/staff-link", methods: ["GET", "POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("user", ["session", "bearer"])] },
   { matcher: "/store/customer-admin-link", methods: ["GET"], middlewares: [authenticate("customer", ["session", "bearer"])] },
   { matcher: "/store/customer-cart", methods: ["POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("customer", ["bearer", "session"])] },
