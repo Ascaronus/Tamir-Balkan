@@ -1,9 +1,8 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { hasCurrentAdminGrant } from "../utils/staff-links"
+import { checkAdminGrant, recordAdminLogin, recordCredentialAction } from "../utils/staff-activity"
 import { chatBodyErrorHandler } from "../utils/chat/http-errors"
 import { protectCustomerCart } from "../utils/customer-cart"
 import { bannerUploadLimit } from "../utils/banner-media"
-import { authenticate, defineMiddlewares, type AuthenticatedMedusaRequest, type MedusaRequest, type MedusaResponse, type MedusaNextFunction } from "@medusajs/framework/http"
+import { authenticate, defineMiddlewares, type MedusaRequest, type MedusaResponse, type MedusaNextFunction } from "@medusajs/framework/http"
 import { catalogMiddlewares } from "../utils/catalog-http"
 import { loginRateLimit } from "../utils/login-rate-limit"
 import { passwordGuard } from "./guard"
@@ -11,14 +10,6 @@ import { passwordGuard } from "./guard"
 // Blocking both legacy endpoints prevents bypass with an old unregistered JWT.
 function verifiedRegistrationRequired(_req: MedusaRequest, res: MedusaResponse, _next: MedusaNextFunction) {
   return res.status(403).json({ code: "EMAIL_VERIFICATION_REQUIRED", message: "EMAIL_VERIFICATION_REQUIRED" })
-}
-async function checkAdminGrant(req: AuthenticatedMedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
-  const actor = req.auth_context
-  if (actor?.actor_type === "user" && actor.actor_id &&
-      !await hasCurrentAdminGrant(req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION), actor.actor_id, actor.auth_identity_id)) {
-    return res.status(401).json({ message: "Доступ к админке отозван" })
-  }
-  return next()
 }
 function normalizeShippingOptionName(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   for (const input of [req.body, req.validatedBody]) {
@@ -66,6 +57,11 @@ export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   { matcher: "*", middlewares: [passwordGuard] },
   { matcher: "*", middlewares: [blockSearchEngines] },
   { matcher: "/admin/*", middlewares: [checkAdminGrant] },
+  { matcher: "/admin/staff-activity", methods: ["GET"], middlewares: [authenticate("user", ["session", "bearer"])] },
+  { matcher: "/auth/*", methods: ["POST"], middlewares: [recordCredentialAction] },
+  { matcher: "/auth/user/emailpass", methods: ["POST"], middlewares: [recordAdminLogin] },
+  { matcher: "/auth/session", methods: ["POST"], middlewares: [authenticate("*", "bearer", { allowUnregistered: true }), checkAdminGrant] },
+  { matcher: "/auth/session", methods: ["DELETE"], middlewares: [authenticate("*", "session"), checkAdminGrant] },
   { matcher: "/auth/token/refresh", methods: ["POST"], middlewares: [authenticate("*", "bearer", { allowUnregistered: true }), checkAdminGrant] },
   { matcher: "/admin/customers/:id/staff-link", methods: ["GET", "POST"], bodyParser: { sizeLimit: "2kb" }, middlewares: [authenticate("user", ["session", "bearer"])] },
   { matcher: "/store/customer-admin-link", methods: ["GET"], middlewares: [authenticate("customer", ["session", "bearer"])] },

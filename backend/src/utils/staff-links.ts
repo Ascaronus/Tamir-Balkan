@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto"
 import type { Knex } from "knex"
 import { MedusaError } from "@medusajs/framework/utils"
 
-// A fresh Medusa user per grant keeps a revoked session revoked after reappointment.
-const grantUserPrefix = "user_tamirgrant_"
+import { grantUserPrefix, isAppointed } from "./staff-access-policy"
 const table = "tamir_customer_staff_link"
 export const staffLinkSchema = `
   CREATE TABLE IF NOT EXISTS tamir_customer_staff_link (
@@ -11,24 +10,30 @@ export const staffLinkSchema = `
     linked_by text NOT NULL, linked_at timestamptz NOT NULL DEFAULT now(),
     unlinked_by text, unlinked_at timestamptz
   );
+  CREATE TABLE IF NOT EXISTS tamir_staff_activity (
+    id bigserial PRIMARY KEY, user_id text NOT NULL, at timestamptz NOT NULL DEFAULT now(),
+    method text NOT NULL, path text NOT NULL, status integer
+  );
+  CREATE INDEX IF NOT EXISTS tamir_activity_by_user ON tamir_staff_activity(user_id, id DESC);
+  CREATE INDEX IF NOT EXISTS tamir_staff_link_customer_history ON tamir_customer_staff_link(customer_id, user_id);
   CREATE UNIQUE INDEX IF NOT EXISTS tamir_staff_link_customer_active
     ON tamir_customer_staff_link(customer_id) WHERE unlinked_at IS NULL;
   CREATE UNIQUE INDEX IF NOT EXISTS tamir_staff_link_user_active
     ON tamir_customer_staff_link(user_id) WHERE unlinked_at IS NULL;
 `
 
-function activeStaff(db: Knex) {
+function activeStaff(db: Knex, identityId?: string) {
   return db("user as u").whereNull("u.deleted_at").whereExists(
     db("auth_identity as a").join("provider_identity as p", "p.auth_identity_id", "a.id")
       .whereRaw("a.app_metadata->>'user_id' = u.id").whereNull("a.deleted_at").whereNull("p.deleted_at")
+      .modify(query => { if (identityId) query.where("a.id", identityId) })
       .select(db.raw("1"))
   )
 }
 
-export async function requireLinkManager(db: Knex, actor?: { actor_id: string; actor_type: string }) {
-  const managers = (process.env.STAFF_LINK_MANAGER_IDS || "").split(",").map(s => s.trim()).filter(Boolean)
-  if (actor?.actor_type !== "user" || !managers.includes(actor.actor_id) ||
-      !(await activeStaff(db).where("u.id", actor.actor_id).first("u.id"))) {
+export async function requireActiveAdmin(db: Knex, actor?: { actor_id: string; actor_type: string; auth_identity_id: string }) {
+  if (actor?.actor_type !== "user" || isAppointed(actor.actor_id) || !actor.auth_identity_id ||
+      !(await activeStaff(db, actor.auth_identity_id).where("u.id", actor.actor_id).first("u.id"))) {
     throw new MedusaError(MedusaError.Types.FORBIDDEN, "Недостаточно прав для управления связями")
   }
   return actor.actor_id

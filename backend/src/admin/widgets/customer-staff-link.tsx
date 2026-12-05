@@ -72,7 +72,7 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
       </> : <Button variant="secondary" onClick={() => setConfirmRemoval(true)}>{state.link.mode === "admin" ? "Отозвать доступ" : "Отвязать"}</Button>}
     </> : state && (customer.has_account ? <>
       {confirmGrant ? <>
-        <Text>Дать {customer.email} полный доступ к Medusa Admin? Покупатель сможет войти со своим текущим паролем.</Text>
+        <Text>Дать {customer.email} доступ к работе с магазином? Управление учётными записями и правами остаётся у штатных администраторов.</Text>
         <Button disabled={busy} onClick={() => save({ action: "grant_admin" })}>Подтвердить назначение</Button>
         <Button variant="secondary" disabled={busy} onClick={() => setConfirmGrant(false)}>Отмена</Button>
       </> : <Button disabled={busy} onClick={() => { setConfirmGrant(true); setSelected(null); setResults(null) }}>Назначить администратором</Button>}

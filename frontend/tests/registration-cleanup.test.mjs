@@ -5,8 +5,7 @@ import {load} from '../test-support/component-harness.mjs'
 test('legacy identity registration and direct customer creation cannot bypass OTP',()=>{
  const routes=load('backend/src/api/middlewares.ts',{
   // Administrative grant checks are exercised by the Medusa HTTP integration suite.
-  '@medusajs/framework/utils':{ContainerRegistrationKeys:{PG_CONNECTION:"pg_connection"}},
-  '../utils/staff-links':{hasCurrentAdminGrant:()=>assert.fail("unexpected admin check on registration")},
+  '../utils/staff-activity':{checkAdminGrant:()=>assert.fail('unexpected admin check'),recordAdminLogin:()=>assert.fail('unexpected admin login'),recordCredentialAction:()=>{}},
   // Chat body-limit handling is covered by backend/tests/tamir-chat-http-errors.test.cjs.
   '../utils/chat/http-errors':{chatBodyErrorHandler:()=>{}},
   '../utils/customer-cart':{protectCustomerCart:()=>{}},

@@ -85,6 +85,42 @@ export const decimalRules = [
 // These built-in login and order controls have no dashboard extension zone either.
 const accessibilityRules = [
   {
+    suffix: "authentication/protected-route/protected-route.tsx", anchor: "var ProtectedRoute =",
+    apply(code: string) {
+      code = replace(code, "  if (!user) {", `  if (tamirAppointed(user?.id) && tamirRestrictedSettings(location.pathname)) {
+    return jsx7(Navigate, { to: "/settings/profile", replace: true });
+  }
+  if (!user) {`, 1)
+      return replace(code, /(return )(\/\* @__PURE__ \*\/ jsx7\(SidebarProvider, [^\n]+\));/g,
+        "$1jsx7(TamirStaffRole.Provider, { value: tamirAppointed(user.id), children: $2 });", 1)
+    },
+  },
+  {
+    suffix: "customer-general-section/customer-general-section.tsx", anchor: "var CustomerGeneralSection",
+    apply(code: string) {
+      code = replace(code, "const prompt = usePrompt2();", "const limited = useTamirStaff(); const prompt = usePrompt2();", 1)
+      return replace(code, /jsx4\(\s+ActionMenu,/g, "limited ? null : jsx4(ActionMenu,", 1)
+    },
+  },
+  {
+    suffix: "customer-list-table/customer-list-table.tsx", anchor: "var CustomerListTable",
+    apply(code: string) {
+      code = replace(code, "var CustomerListTable = () => {", "var CustomerListTable = () => { const limited = useTamirStaff();", 1)
+      code = replace(code, 'jsx(Link, { to: "/customers/create"', 'limited ? null : jsx(Link, { to: "/customers/create"', 1)
+      return replace(code, /return \/\* @__PURE__ \*\/ jsx\(\s+ActionMenu,/g,
+        "const limited = useTamirStaff(); return limited ? null : jsx(ActionMenu,", 1)
+    },
+  },
+  {
+    suffix: "layout/settings-layout/settings-layout.tsx", anchor: "var SettingsSidebar",
+    apply(code: string) {
+      code = replace(code, "const routes = useSettingRoutes();",
+        "const limited = tamirAppointed(useMe().user?.id); const routes = useSettingRoutes().filter(r => !limited || !tamirRestrictedSettings(r.to));", 1)
+      return replace(code, "const developerRoutes = useDeveloperRoutes();",
+        "const developerRoutes = useDeveloperRoutes().filter(r => !limited || !tamirRestrictedSettings(r.to));", 1)
+    },
+  },
+  {
     suffix: "routes/login/login.tsx", anchor: "useSignInWithEmailPass();",
     apply(code: string) {
       // mutate invokes the existing onError/onSuccess handlers without rejecting the form promise.
@@ -127,7 +163,9 @@ export function transformDecimalDashboard(code: string, helperDir: string, seen?
     return rule.apply(section)
   }).join("")
   if (!changed) return null
-  return `import { optionalDecimal as tamirOptionalDecimal, nullableDecimal as tamirNullableDecimal, parseDecimal as tamirParseDecimal } from ${JSON.stringify(path.join(helperDir, "number.ts"))};\n` +
+  return `import { StaffRole as TamirStaffRole, useAppointedStaff as useTamirStaff } from ${JSON.stringify(path.join(helperDir, "../components/staff-role.tsx"))};\n` +
+    `import { isAppointed as tamirAppointed, restrictedSettings as tamirRestrictedSettings } from ${JSON.stringify(path.join(helperDir, "../../utils/staff-access-policy.ts"))};\n` +
+    `import { optionalDecimal as tamirOptionalDecimal, nullableDecimal as tamirNullableDecimal, parseDecimal as tamirParseDecimal } from ${JSON.stringify(path.join(helperDir, "number.ts"))};\n` +
     `import { LegacyDecimalInput as TamirLegacyDecimalInput } from ${JSON.stringify(path.join(helperDir, "currency-input.tsx"))};\n` + transformed
 }
 
