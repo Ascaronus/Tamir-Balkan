@@ -70,7 +70,7 @@ export async function checkAdminGrant(req: AuthenticatedMedusaRequest, res: Medu
   return next()
 }
 
-export async function activityPage(db: Knex, target: { userId?: string; customerId?: string }, before?: string, loginsOnly = false) {
+export async function activityPage(db: Knex, target: { userId?: string; customerId?: string }, before?: string, kind?: "actions" | "logins") {
   const query = db(table).select("id", "at", "method", "path", "status").orderBy("id", "desc").limit(21)
   let tracked = isAppointed(target.userId)
   if (target.customerId) {
@@ -81,7 +81,14 @@ export async function activityPage(db: Knex, target: { userId?: string; customer
   } else {
     query.where({ user_id: target.userId })
   }
-  if (loginsOnly) query.where({ method: "POST" }).whereIn("path", ["/auth/user/emailpass", staffSignInPath])
+  if (kind === "logins") query.where({ method: "POST" }).whereIn("path", ["/auth/user/emailpass", staffSignInPath])
+  if (kind === "actions") {
+    query.whereIn("method", ["VIEW", "POST", "PUT", "PATCH", "DELETE"])
+      .whereNotIn("path", ["/auth/token/refresh", "/admin/staff-activity/visits", "/admin/tamir-chat/seen"])
+      .whereNot(function () { this.where({ method: "POST", path: "/auth/session" }) })
+  } else if (!kind) {
+    query.whereNot({ method: "VIEW" })
+  }
   if (before) query.where("id", "<", before)
   const rows = await query
   return { tracked, entries: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19].id) : null }

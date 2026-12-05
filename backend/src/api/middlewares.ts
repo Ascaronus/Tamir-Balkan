@@ -58,6 +58,7 @@ export default defineMiddlewares({ errorHandler: chatBodyErrorHandler, routes: [
   { matcher: "*", middlewares: [blockSearchEngines] },
   { matcher: "/admin/*", middlewares: [checkAdminGrant] },
   { matcher: "/admin/assigned-admin-badges", methods: ["GET"], middlewares: [authenticate("user", ["session", "bearer"])] },
+  { matcher: "/admin/staff-activity/visits", methods: ["POST"], bodyParser: { sizeLimit: "1kb" }, middlewares: [authenticate("user", ["session", "bearer"])] },
   { matcher: "/admin/staff-activity", methods: ["GET"], middlewares: [authenticate("user", ["session", "bearer"])] },
   { matcher: "/auth/*", methods: ["POST"], middlewares: [recordCredentialAction] },
   { matcher: "/auth/user/emailpass", methods: ["POST"], middlewares: [recordAdminLogin] },
