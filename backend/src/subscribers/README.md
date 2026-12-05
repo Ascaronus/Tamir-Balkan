@@ -1,10 +1,11 @@
 # TAMIR Events
 
-Сверено с кодом 11 октября 2026. Medusa загружает эти subscribers; у каждого стабильный `subscriberId`.
+Сверено с кодом 5 декабря 2026. Medusa загружает эти subscribers; у каждого стабильный `subscriberId`.
 
 | Файл | События | Работа |
 | --- | --- | --- |
 | `customer-welcome.ts` | `customer.created` | Welcome email только активному покупателю с `has_account=true`; row lock и marker в metadata защищают от обычных повторов |
+| `order-confirmation.ts` | `order.placed` | Чек-письмо по размещённому заказу; пропускает draft-заказы, отменённые, с `no_notification` и без email; row lock и marker `tamir_order_email_sent_at` в metadata защищают от повторной отправки |
 | `product-localized-url.ts` | `product.created`, `product.updated`, `translation.created/updated/deleted` | Синхронизация EN URL и готовности контента; translation-события обрабатываются только для product/en |
 | `category-localized-url.ts` | `product-category.created/updated`, `translation.created/updated` | Native названия и стабильные SR/EN category handles; translation-события только для product_category |
 
