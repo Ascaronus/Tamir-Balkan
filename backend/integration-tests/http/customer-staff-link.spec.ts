@@ -65,6 +65,7 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
     expect(await badges("customers", owner.id, other.id)).toEqual({ ids: [other.id], linked_ids: [owner.id] })
     expect(await badges("users", staff.id, grant.user_id)).toEqual({ ids: [grant.user_id], linked_ids: [staff.id] })
     expect((await api.post(path(other.id), { action: "grant_admin" }, manager.options)).data.link.id).toBe(grant.id)
+    expect((await api.post(store, {}, owner.options)).data).toEqual({ mode: "shortcut" })
     const credentials = { email: other.id === a.id ? "shopper@example.test" : "other@example.test", password: "local-fixture-password" }
     const journal = "/admin/staff-activity?customer_id=" + other.id
     expect((await api.get(journal, manager.options)).data).toEqual({ tracked: true, entries: [], next: null })
@@ -109,8 +110,35 @@ medusaIntegrationTestRunner({ inApp: true, testSuite: ({ api, getContainer }) =>
       expect.objectContaining({ method: "POST", path: "/auth/user/emailpass", status: 200 }),
       expect.objectContaining({ method: "DELETE", path: "/admin/users/" + staff.id, status: 403 }),
     ]))
+    const issueCode = async () => {
+      const response = await api.post(store, {}, other.options)
+      expect(response.data.mode).toBe("admin")
+      return response.data.code
+    }
+    const exchange = (code: string, cookie?: string) => api.post("/store/customer-admin-session", { code }, {
+      validateStatus: () => true, headers: { origin: "http://localhost:3000",
+        "x-publishable-api-key": keys[0].token, ...(cookie ? { Cookie: cookie } : {}) },
+    })
+    const managerSession = await api.post("/auth/session", {}, manager.options)
+    const code = await issueCode()
+    const signedIn = await exchange(code, managerSession.headers["set-cookie"][0].split(";")[0])
+    expect(signedIn.status).toBe(200)
+    const bridged = { validateStatus: () => true, headers: { Cookie: signedIn.headers["set-cookie"][0].split(";")[0] } }
+    expect((await api.get("/admin/users/me", bridged)).data.user.id).toBe(grant.user_id)
+    expect((await api.get("/admin/invites", bridged)).status).toBe(403)
+    expect((await exchange(code)).status).toBe(403)
+    expect((await api.get(userJournal, manager.options)).data.entries).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: "/store/customer-admin-session", status: 200 }),
+    ]))
+    const expired = await issueCode()
+    await db("tamir_staff_sign_in_ticket").update({ expires_at: new Date(0) })
+    expect((await exchange(expired)).status).toBe(403)
+    const outstanding = await issueCode()
     const revoke = { action: "unlink", link_id: grant.id }
     expect((await api.post(path(other.id), revoke, manager.options)).data.link).toBeNull()
+    expect((await exchange(outstanding)).status).toBe(403)
+    expect((await api.post(store, {}, other.options)).status).toBe(403)
+    expect((await api.get("/admin/orders", bridged)).status).toBe(401)
     expect(await badges("customers", other.id)).toEqual({ ids: [], linked_ids: [] })
     expect(await badges("users", grant.user_id)).toEqual({ ids: [], linked_ids: [] })
     expect((await api.post(path(third.id), { action: "grant_admin" }, sessionOptions)).status).toBe(401)

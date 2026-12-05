@@ -10,6 +10,11 @@ export const staffLinkSchema = `
     linked_by text NOT NULL, linked_at timestamptz NOT NULL DEFAULT now(),
     unlinked_by text, unlinked_at timestamptz
   );
+  CREATE TABLE IF NOT EXISTS tamir_staff_sign_in_ticket (
+    digest text PRIMARY KEY, link_id uuid NOT NULL REFERENCES tamir_customer_staff_link(id),
+    identity_id text NOT NULL, expires_at timestamptz NOT NULL DEFAULT (now() + interval '60 seconds')
+  );
+  CREATE INDEX IF NOT EXISTS tamir_staff_ticket_expiry ON tamir_staff_sign_in_ticket(expires_at);
   CREATE TABLE IF NOT EXISTS tamir_staff_activity (
     id bigserial PRIMARY KEY, user_id text NOT NULL, at timestamptz NOT NULL DEFAULT now(),
     method text NOT NULL, path text NOT NULL, status integer

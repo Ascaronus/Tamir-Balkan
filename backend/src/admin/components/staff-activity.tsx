@@ -5,6 +5,7 @@ type Entry = { id: string; at: string; method: string; path: string; status: num
 type Page = { tracked: boolean; entries: Entry[]; next: string | null }
 
 function activityName(entry: Entry) {
+  if (entry.path === "/store/customer-admin-session") return entry.status === 200 ? "Вход с витрины" : "Попытка входа с витрины"
   if (entry.path === "/auth/user/emailpass") return entry.status === 200 ? "Успешный вход" : entry.status === 401 ? "Вход отклонён" : "Попытка входа"
   if (entry.path === "/auth/session") return entry.method === "DELETE" ? "Выход" : "Открытие сессии"
   if (entry.path === "/auth/token/refresh") return "Обновление сессии"

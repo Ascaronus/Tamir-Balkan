@@ -86,7 +86,7 @@ function LinkEditor({ customer }: { customer: AdminCustomer }) {
         <Button type="submit" variant="secondary" disabled={busy || !query.trim()}>Найти сотрудника</Button>
       </form>
       {results?.length === 0 && <Text role="status">Сотрудники не найдены</Text>}
-      {results && results.length > 0 && <ul>{results.map(user => <li key={user.id}>
+      {results && results.length > 0 && <ul aria-label="Результаты поиска сотрудников">{results.map(user => <li key={user.id}>
         <Button variant="transparent" disabled={busy} onClick={() => setSelected(user)}>
           {[user.first_name, user.last_name, user.email].filter(Boolean).join(" ")}
         </Button>

@@ -3,11 +3,11 @@
 import type { HttpTypes } from "@medusajs/types"
 import { useEffect, useState } from "react"
 import { useAuth } from "./AuthProvider"
-import { useTranslations } from "@/components/i18n/LocaleProvider"
-import { MEDUSA_BACKEND_URL, sdk } from "@/lib/medusa"
+import { useLocaleContext } from "@/components/i18n/LocaleProvider"
+import { sdk } from "@/lib/medusa"
 
 function LinkedCustomer({ customer }: { customer: HttpTypes.StoreCustomer }) {
-  const t = useTranslations()
+  const { t, locale } = useLocaleContext()
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     let current = true
@@ -17,7 +17,7 @@ function LinkedCustomer({ customer }: { customer: HttpTypes.StoreCustomer }) {
     return () => { current = false }
   }, [customer])
   if (!visible) return null
-  return <a className="staff-admin-link" href={new URL("/app/", MEDUSA_BACKEND_URL).href}
+  return <a className="staff-admin-link" href={locale === "en" ? "/en/admin-entry" : "/admin-entry"}
     target="_blank" rel="noopener noreferrer">{t("header.adminPanel")}</a>
 }
 
