@@ -15,6 +15,7 @@ export async function telegram(db: Knex, method: string, body: any = {}, transpo
         signal: AbortSignal.timeout(12000),
       }),
       data = await response.json()
+    if (response.status >= 500) throw new ChatError(502, 'TELEGRAM_UNAVAILABLE')
     if (!response.ok || !data.ok)
       throw new ChatError(502, response.status === 429 ? 'TELEGRAM_RATE_LIMIT' : 'TELEGRAM_REQUEST_FAILED')
     return data.result
