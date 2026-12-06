@@ -1,0 +1,65 @@
+import type { Knex } from "knex"
+import { ChatError } from "../chat/security"
+import { telegram, type Transport } from "../chat/providers"
+
+export const settingsTable = "tamir_order_telegram_settings"
+export const queueTable = "tamir_order_telegram_delivery"
+export const orderTelegramSchema = `
+  CREATE TABLE IF NOT EXISTS tamir_order_telegram_settings (
+    origin text PRIMARY KEY, enabled boolean NOT NULL, chat_id text NOT NULL, enabled_since timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS tamir_order_telegram_delivery (
+    order_id text PRIMARY KEY, display_id integer NOT NULL, origin text NOT NULL, chat_id text NOT NULL,
+    state text NOT NULL DEFAULT 'pending', thread_id bigint, next_part integer NOT NULL DEFAULT 0,
+    encrypted_card text, attempts integer NOT NULL DEFAULT 0, error_code text,
+    next_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS tamir_order_telegram_pending ON tamir_order_telegram_delivery(origin, state, next_at);
+`
+
+export function orderOrigin() {
+  const url = process.env.MEDUSA_PUBLIC_BACKEND_URL
+  if (!url) return null
+  const origin = new URL(url)
+  return ["https:", "http:"].includes(origin.protocol) ? origin.origin : null
+}
+
+export async function privateForum(db: Knex, chatId: string, transport: Transport) {
+  const group = await telegram(db, "getChat", { chat_id: chatId }, transport)
+  if (String(group.id) !== chatId || group.type !== "supergroup" || !group.is_forum || group.username || group.active_usernames?.length)
+    throw new ChatError(400, "ORDER_PRIVATE_FORUM_REQUIRED")
+}
+
+export async function deliverySettings(db: Knex, orderId?: string) {
+  const origin = orderOrigin()
+  const config = origin && await db(settingsTable).where({ origin }).first()
+  const recent = origin ? await db(queueTable).where({ origin }).orderBy("updated_at", "desc").limit(25)
+    .modify(query => { if (orderId) query.where({ order_id: orderId }) })
+    .select("order_id", "display_id", "state", "error_code") : []
+  return { enabled: config?.enabled ?? false, chatId: config?.chat_id ?? "", recent }
+}
+
+export async function configureOrders(db: Knex, input: { enabled?: unknown; chatId?: unknown }, transport: Transport = fetch) {
+  const origin = orderOrigin()
+  if (!origin) throw new ChatError(400, "PUBLIC_BACKEND_URL_REQUIRED")
+  const chatId = String(input?.chatId ?? "").trim()
+  if (typeof input?.enabled !== "boolean" || !/^(?:-100\d{1,17})?$/.test(chatId) || (input.enabled && !chatId))
+    throw new ChatError(400, "ORDER_FORUM_ID_REQUIRED")
+  if (input.enabled) {
+    await privateForum(db, chatId, transport)
+    const bot = await telegram(db, "getMe", {}, transport)
+    const member = await telegram(db, "getChatMember", { chat_id: chatId, user_id: bot.id }, transport)
+    if (member.status !== "administrator" || !member.can_manage_topics) throw new ChatError(400, "TELEGRAM_ADMIN_RIGHTS_REQUIRED")
+  }
+  await db.transaction(async trx => {
+    await trx(settingsTable).insert({ origin, enabled: input.enabled, chat_id: chatId }).onConflict("origin").merge({
+      enabled: input.enabled, chat_id: chatId,
+      enabled_since: trx.raw("CASE WHEN NOT ?? OR ?? <> ? THEN now() ELSE ?? END",
+        [settingsTable + ".enabled", settingsTable + ".chat_id", chatId, settingsTable + ".enabled_since"]),
+    })
+    const pending = trx(queueTable).where({ origin, state: "pending" })
+    if (input.enabled) pending.whereNot({ chat_id: chatId })
+    await pending.update({ state: "stopped", encrypted_card: null, updated_at: trx.fn.now() })
+  })
+  return deliverySettings(db)
+}

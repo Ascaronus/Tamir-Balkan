@@ -8,6 +8,7 @@ import { appendMessage, changeStatus, messages } from '../../../../utils/chat/co
 import { readImage, imageResponse } from '../../../../utils/chat/images'
 import { ChatError } from '../../../../utils/chat/security'
 import { kickChat } from '../../../../utils/chat/delivery'
+import { configureOrders, deliverySettings } from '../../../../utils/order-telegram/config'
 import { operatorSchema } from '../../../../shared/chat-config'
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   res.setHeader('Cache-Control', 'no-store')
@@ -18,6 +19,13 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     if (action === 'image')
       return imageResponse(res, await readImage(db, String(req.query.id || ''), String(req.query.image || '')))
     if (action === 'access') return res.json(actor)
+    if (action === 'order-notifications') {
+      await admin(req, 'manager')
+      const id = req.query.order_id
+      if (id !== undefined && (typeof id !== 'string' || !/^order_[a-zA-Z0-9_-]{1,120}$/.test(id)))
+        throw new ChatError(400, 'INVALID_ORDER_ID')
+      return res.json(await deliverySettings(db, id))
+    }
     if (action === 'settings') {
       await admin(req, 'manager')
       return res.json({
@@ -119,6 +127,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
       db = chatDb(req),
       actor = await admin(req, ['status', 'reply', 'seen', 'retry'].includes(action) ? 'operator' : 'manager')
     await limit(req, 'admin-chat', 60)
+    if (action === 'order-notifications') return res.json(await configureOrders(db, body))
     if (action === 'settings') return res.json(await saveSettings(db, body, actor.id))
     if (action === 'secrets') {
       const saved = await saveSecrets(db, body, actor.id)
