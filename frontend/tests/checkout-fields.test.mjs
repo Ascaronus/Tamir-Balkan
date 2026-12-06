@@ -86,7 +86,9 @@ test('checkout client omits empty email and sends explicit guest clearing flag, 
  await client.setCartAddresses({cartId:'cart_test',email:'   ',shipping_address:address})
  assert.equal(calls[0][1].email,undefined);assert.equal(calls[0][1].additional_data.tamir_clear_guest_email,true)
  assert.equal(calls[0][1].shipping_address.phone,address.phone)
- await client.setCartAddresses({cartId:'cart_test',email:' shopper@example.com ',shipping_address:address})
+ assert.equal(calls[0][1].metadata.tamir_checkout_source,'storefront')
+ await client.setCartAddresses({cartId:'cart_test',email:' shopper@example.com ',shipping_address:address,notes:'Doorbell'})
+ assert.equal(calls[1][1].metadata.notes,'Doorbell');assert.equal(calls[1][1].metadata.tamir_checkout_source,'storefront')
  assert.equal(calls[1][1].email,'shopper@example.com');assert.equal(calls[1][1].additional_data.tamir_clear_guest_email,false)
 })
 

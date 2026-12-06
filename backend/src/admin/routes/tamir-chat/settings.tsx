@@ -1,3 +1,4 @@
+import { OrderNotifications } from './order-notifications'
 import { Alert, Button, Heading, Input, Label, Select, Switch, Text, Textarea, usePrompt } from '@medusajs/ui'
 import { useEffect, useRef, useState } from 'react'
 import { type ChatConfig, templateNames } from '../../../shared/chat-config'
@@ -280,6 +281,7 @@ export function Settings({ tab }: { tab: string }) {
       </div>
       <div hidden={tab !== 'telegram'} className="chat-section">
         <Heading level="h2">Telegram</Heading>
+        {tab === "telegram" && <OrderNotifications request={request} />}
         <Text size="small">
           Сначала сохраните токен и настройки группы, затем проверьте соединение и установите webhook.
         </Text>

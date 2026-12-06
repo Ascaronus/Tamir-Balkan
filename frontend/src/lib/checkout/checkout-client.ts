@@ -34,7 +34,7 @@ export async function setCartAddresses(params: {
       additional_data: { tamir_clear_guest_email: !email.trim() },
       shipping_address,
       billing_address: shipping_address,
-      metadata: notes ? { notes } : undefined,
+      metadata: { tamir_checkout_source: "storefront", ...(notes ? { notes } : {}) },
     } }
   )
 }
