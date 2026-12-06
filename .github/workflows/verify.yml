@@ -1,4 +1,8 @@
 name: Verify storefront and backend
+run-name: >-
+  Verify storefront and backend · ${{ github.event_name == 'pull_request'
+  && format('PR #{0}', github.event.pull_request.number)
+  || format('Push to {0}', github.ref_name) }} · Run #${{ github.run_number }}
 on:
   push:
     branches: [main, fix/store-reliability]
