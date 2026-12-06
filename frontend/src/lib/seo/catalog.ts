@@ -2,18 +2,11 @@ import type { Locale } from "../i18n/config"
 import { localizedText } from "../i18n/content"
 import { productPath, productHandle } from "../i18n/paths"
 
-/** Google truncates meta descriptions long before 500 characters, and a stub note carries no search value. */
-export const META_DESCRIPTION_MIN = 30
-export const META_DESCRIPTION_MAX = 320
+import { sentenceDescription } from "./description"
 
-/** Prefer the merchant's Medusa category text; keep the storefront template as the fallback. */
 export function categoryMetaDescription(category: { description?: string | null }, fallback: string): string {
-  const text = typeof category.description === "string" ? category.description.replace(/\s+/g, " ").trim() : ""
-  if (text.length < META_DESCRIPTION_MIN) return fallback
-  if (text.length <= META_DESCRIPTION_MAX) return text
-  const cut = text.slice(0, META_DESCRIPTION_MAX)
-  const boundary = cut.lastIndexOf(" ")
-  return boundary >= 160 ? cut.slice(0, boundary) : cut
+  const text = category.description?.trim() || ""
+  return text.length >= 30 ? sentenceDescription(text, fallback) : fallback
 }
 
 /** Visible server-rendered intro paragraphs; React escapes the text, blank lines end a paragraph. */

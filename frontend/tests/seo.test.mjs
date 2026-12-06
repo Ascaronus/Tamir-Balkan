@@ -1,7 +1,8 @@
+import { productMetaDescription } from '../src/lib/seo/description.ts'
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createRequire } from "node:module"
-import { siteUrl, productMetaDescription, serializeJsonLd, languageAlternates, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG } from "../src/lib/seo.ts"
+import { siteUrl, serializeJsonLd, languageAlternates, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG } from "../src/lib/seo.ts"
 import { categoryHandle, categoryPath, categoryRedirectPath } from "../src/lib/store/category-url.ts"
 import { queryText, normalizeCatalogQuery } from "../src/lib/store/search-params.ts"
 const { resolveRouteData } = createRequire(import.meta.url)("next/dist/build/webpack/loaders/metadata/resolve-route-data.js")
@@ -15,13 +16,12 @@ test("structured data cannot close the script element", () => {
   assert.equal(encoded.includes("<"), false)
   assert.deepEqual(JSON.parse(encoded), input)
 })
-test("product snippets end on a whole word and preserve an exact fit", () => {
-  const exact = "a".repeat(155) + " kapa"
-  assert.equal(productMetaDescription(exact + " za zimu", "Kapa"), exact)
-  assert.equal(productMetaDescription("a".repeat(155) + " zimska kapa", "Kapa"), "a".repeat(155))
-  assert.equal(productMetaDescription("<p>Zimska kapa</p><p>sa flisom.</p>", "Kapa"), "Zimska kapa sa flisom.")
-  assert.equal(productMetaDescription("x".repeat(180), "Kapa"), "Kapa")
-  assert.equal(productMetaDescription("<p></p>", "Kapa"), "Kapa")
+test("product descriptions preserve complete copy and summarize imported specifications", () => {
+  const copy = "<p>Soft black hat.</p><p>" + "Long description ".repeat(15) + ".</p>"
+  assert.equal(productMetaDescription(copy, "Black hat", "en"), "Soft black hat.")
+  const specs = "Model: Winter hat. Color: Black. Composition: 100% acrylic. Features: A warm hat."
+  assert.equal(productMetaDescription(specs, "Black hat", "en"), "Black hat. Composition: 100% acrylic. Delivery across Serbia.")
+  assert.equal(productMetaDescription("", "Crna kapa", "sr"), "Crna kapa. Dostava širom Srbije.")
 })
 test("canonical URLs use the public storefront origin", () => {
   const old = process.env.NEXT_PUBLIC_SITE_URL
@@ -321,6 +321,7 @@ test('template meta survives only when the category has no usable description',a
   assert.equal(catalogSeo.categoryMetaDescription({description:'   '},'fallback text'),'fallback text')
   const long='reč '.repeat(200)
   const trimmed=catalogSeo.categoryMetaDescription({description:long},'fallback text')
-  assert.ok(trimmed.length<=catalogSeo.META_DESCRIPTION_MAX&&trimmed.length>=160,trimmed.length)
+  assert.equal(trimmed,'fallback text')
+  assert.equal(catalogSeo.categoryMetaDescription({description:'Muške kape za hladne dane. '+long},'fallback text'),'Muške kape za hladne dane.')
   assert.deepEqual(catalogSeo.categoryIntroParagraphs('prvi\n\n\n drugi\r\n treći'),['prvi','drugi\n treći'])
 })

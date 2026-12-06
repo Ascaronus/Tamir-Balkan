@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load, hooks, find } from '../test-support/component-harness.mjs'
+import * as description from '../src/lib/seo/description.ts'
 import * as paths from '../src/lib/i18n/paths.ts'
 import * as config from '../src/lib/i18n/config.ts'
 import { languageAlternates, siteUrl, hostBlocksSearchEngines, ROBOTS_NOINDEX_TAG, SEARCHABLE_HOSTS } from '../src/lib/seo.ts'
@@ -115,6 +116,7 @@ test('switcher remembers selection and requests the same translated product and 
 function productPage(locale, ready=true, {resolverStatus, available=true,host='tamir.rs'}={}) {
  const product={id:'p1',handle:'bordo-kapa',title:locale==='en'?'Burgundy hat':'Bordo kapa',description:'Description',metadata:{en_handle:'burgundy-hat',en_content_ready:ready},variants:[{id:'variant_1'}]}
  return load('frontend/src/app/[countryCode]/products/[handle]/page.tsx',{
+  '@/lib/seo/description':description,
   '@/lib/store/category-url':load('frontend/src/lib/store/category-url.ts'),
   react:{cache:fn=>fn},'@/components/reviews/Stars':{},'@/lib/reviews/server':{productReviews:async()=>null},'@/components/reviews/ProductReviews':{},
   '@/lib/i18n/content':{localizedText:(_p,_key,fallback)=>fallback},'@/lib/product-image':{getImagesForVariant:()=>[]},'@/lib/seo/product':{productJsonLd:()=>null},
