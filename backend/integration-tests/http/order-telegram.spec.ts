@@ -2,6 +2,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createRegionsWorkflow } from "@medusajs/medusa/core-flows"
 import { randomBytes } from "node:crypto"
+import { isAxiosError } from "axios"
 import { setupChat } from "../../src/utils/chat/schema"
 import { setSecret } from "../../src/utils/chat/settings"
 import { customerCartSchema } from "../../src/utils/customer-cart"
@@ -12,6 +13,52 @@ import notify from "../../src/subscribers/order-telegram"
 
 jest.mock("../../src/utils/order-email", () => ({ sendOrderEmail: jest.fn().mockResolvedValue(undefined) }))
 jest.setTimeout(120000)
+
+// Medusa's Store API can report that completion is still in progress.
+// Repeat only that response for the same cart; a persistent conflict fails the test.
+async function waitForCompletion<T>(complete: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await complete()
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 409 ||
+          error.response.data?.type !== "conflict" ||
+          error.response.data?.code !== "invalid_state_error" ||
+          attempt >= 7) throw error
+      await new Promise(resolve => setTimeout(resolve, Math.min(250 * 2 ** attempt, 4000)))
+    }
+  }
+}
+
+describe("Store cart completion responses", () => {
+  const busy = { isAxiosError: true, response: { status: 409, data: {
+    type: "conflict", code: "invalid_state_error",
+  } } }
+
+  it("waits for an in-progress checkout and returns the confirmed order", async () => {
+    const result = { type: "order", order: { id: "order_test" } }
+    const post = jest.fn().mockRejectedValueOnce(busy).mockResolvedValue(result)
+    await expect(waitForCompletion(post)).resolves.toBe(result)
+    expect(post).toHaveBeenCalledTimes(2)
+  })
+
+  it("propagates other conflicts immediately and stops retrying a persistent busy cart", async () => {
+    const other = { ...busy, response: { status: 409, data: { type: "TransactionNotStartedError", code: "invalid_state_error" } } }
+    const conflict = jest.fn().mockRejectedValue(other)
+    await expect(waitForCompletion(conflict)).rejects.toBe(other)
+    expect(conflict).toHaveBeenCalledTimes(1)
+    jest.useFakeTimers()
+    try {
+      const post = jest.fn().mockRejectedValue(busy)
+      const failure = expect(waitForCompletion(post)).rejects.toBe(busy)
+      await jest.runAllTimersAsync()
+      await failure
+      expect(post).toHaveBeenCalledTimes(8)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+})
 medusaIntegrationTestRunner({ inApp: true, env: {
   CHAT_ENCRYPTION_KEY: randomBytes(32).toString("hex"), MEDUSA_PUBLIC_BACKEND_URL: "https://test-api.tamir.rs",
 }, testSuite: ({ api, getContainer }) => {
@@ -75,18 +122,32 @@ medusaIntegrationTestRunner({ inApp: true, env: {
     const options = { headers: { "x-publishable-api-key": keys[0].token } }
     const address = { first_name: "Ana", last_name: "Test", phone: "+381600000000", address_1: "Test 1", city: "Novi Sad", country_code: "rs" }
     const email = "order@example.test"
-    async function checkout(storefront: boolean) {
+    async function checkout(storefront: boolean, simulateInProgress = false) {
       const { data: { cart } } = await api.post("/store/carts", { region_id: region.id, email, shipping_address: address }, options)
       await carts.addLineItems(cart.id, [{ title: "Kapa", variant_title: "Blue", quantity: 2, unit_price: 12, requires_shipping: false }])
       if (storefront) await api.post(`/store/carts/${cart.id}`, { metadata: { tamir_checkout_source: "storefront" } }, options)
       await carts.addShippingMethods(cart.id, [{ name: "Kurir", amount: 3 }])
       const { data: { payment_collection } } = await api.post("/store/payment-collections", { cart_id: cart.id }, options)
       await api.post(`/store/payment-collections/${payment_collection.id}/payment-sessions`, { provider_id: "pp_system_default" }, options)
-      const { data: completed } = await api.post(`/store/carts/${cart.id}/complete`, {}, options)
+      const path = `/store/carts/${cart.id}/complete`
+      const completionOptions = { headers: { ...options.headers, "Idempotency-Key": cart.id } }
+      const post = jest.fn(async (): Promise<{ type: string; order: { id: string; display_id: number } }> => {
+        const response = await api.post(path, {}, completionOptions)
+        return response.data
+      })
+      // Exercise Medusa's real HTTP 409 serialization on the first checkout.
+      // The next request uses the native workflow, payment session and database.
+      const engine = container.resolve(Modules.WORKFLOW_ENGINE)
+      const busy = simulateInProgress ? jest.spyOn(engine, "run").mockImplementationOnce(async () =>
+        ({ transaction: { hasFinished: () => false } }) as never) : undefined
+      const completed = await waitForCompletion(post).finally(() => busy?.mockRestore())
+      if (simulateInProgress) expect(post.mock.calls.length).toBeGreaterThan(1)
       expect(completed.type).toBe("order")
+      const links = await db("order_cart").where({ cart_id: cart.id }).whereNull("deleted_at").select("order_id")
+      expect(links).toEqual([{ order_id: completed.order.id }])
       return completed.order
     }
-    const external = await checkout(false)
+    const external = await checkout(false, true)
     await run(external.id)
     expect(await db(queueTable).where({ order_id: external.id }).first()).toBeUndefined()
     const completed = await checkout(true)
