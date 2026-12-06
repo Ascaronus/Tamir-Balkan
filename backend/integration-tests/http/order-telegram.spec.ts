@@ -2,6 +2,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createRegionsWorkflow } from "@medusajs/medusa/core-flows"
 import { randomBytes } from "node:crypto"
+import jwt from "jsonwebtoken"
 import { isAxiosError } from "axios"
 import { setupChat } from "../../src/utils/chat/schema"
 import { setSecret, saveSettings, settings } from "../../src/utils/chat/settings"
@@ -228,6 +229,15 @@ medusaIntegrationTestRunner({ inApp: true, env: {
     await work()
     const writes = calls.slice(start).filter(c => ["createForumTopic", "sendMessage"].includes(c.method))
     expect(writes.map(c => [c.method, c.body.chat_id])).toEqual([["createForumTopic", replacement], ["sendMessage", replacement]])
+    const reader = await container.resolve(Modules.USER).createUsers({ email: "qa-order-reader@example.test" })
+    const jwtSecret = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig.http.jwtSecret!
+    const authorization = "Bearer " + jwt.sign({ actor_type: "user", actor_id: reader.id,
+      auth_identity_id: "auth_" + reader.id, app_metadata: { user_id: reader.id } }, jwtSecret, { expiresIn: "5m" })
+    const path = `/admin/orders/${fresh.id}/telegram-delivery`
+    expect((await api.get(path, { validateStatus: () => true })).status).toBe(401)
+    expect((await api.get(path, { headers: { authorization } })).data).toEqual({
+      enabled: true, delivery: { order_id: fresh.id, display_id: fresh.display_id, state: "sent", error_code: null },
+    })
     expect((await deliverySettings(db, fresh.id)).recent).toEqual([
       expect.objectContaining({ order_id: fresh.id, chat_id: replacement, state: "sent" }),
     ])
