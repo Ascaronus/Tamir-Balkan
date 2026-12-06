@@ -57,15 +57,6 @@ export function siteUrl(path = "/"): string {
   return url.href
 }
 
-export function productMetaDescription(description: string, title: string): string {
-  const text = description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
-  if (!text) return title
-  if (text.length <= 160) return text
-  // Include the final whole word even when the next space is exactly at the limit.
-  const boundary = text.lastIndexOf(" ", 160)
-  return boundary > 0 ? text.slice(0, boundary) : title
-}
-
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c")
 }

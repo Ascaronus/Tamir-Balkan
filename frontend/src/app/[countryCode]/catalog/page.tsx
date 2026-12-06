@@ -87,7 +87,7 @@ export async function generateMetadata({ searchParams, params }: {
   // Merchant-authored category copy wins over the template, so GSC stops seeing
   // every collection landing with the same "Pogledajte modele, boje..." snippet.
   const description = category ? categoryMetaDescription(category, fallback) : fallback
-  const title = (category?.name || t("catalog.catalog")) + " | Tamir"
+  const title = category ? category.name + " | Tamir" : t("meta.catalogTitle")
   const images = [{ url: siteUrl("/tamir-logo.png"), width: 2048, height: 1613, alt: "TAMIR — Collection for men" }]
   return { title, description,
     openGraph: { type: "website", siteName: "TAMIR", title, description, images, url: (locale === "en" ? enCanonical : canonical).href },
