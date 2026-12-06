@@ -4,9 +4,9 @@ import { createRegionsWorkflow } from "@medusajs/medusa/core-flows"
 import { randomBytes } from "node:crypto"
 import { isAxiosError } from "axios"
 import { setupChat } from "../../src/utils/chat/schema"
-import { setSecret } from "../../src/utils/chat/settings"
+import { setSecret, saveSettings, settings } from "../../src/utils/chat/settings"
 import { customerCartSchema } from "../../src/utils/customer-cart"
-import { configureOrders, orderTelegramSchema, queueTable } from "../../src/utils/order-telegram/config"
+import { configureOrders, deliverySettings, orderTelegramSchema, queueTable, settingsTable } from "../../src/utils/order-telegram/config"
 import { loadCard } from "../../src/utils/order-telegram/card"
 import { deliverOrder } from "../../src/utils/order-telegram/delivery"
 import notify from "../../src/subscribers/order-telegram"
@@ -65,10 +65,15 @@ medusaIntegrationTestRunner({ inApp: true, env: {
   it("queues a completed store cart once, excludes manual orders, sends the selected contacts and recovers a rejected send", async () => {
     const container = getContainer(), db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
     await db.raw(customerCartSchema)
-    await db.raw(orderTelegramSchema)
     await setupChat(db)
+    await db.raw(orderTelegramSchema)
     await setSecret(db, "telegram", "123456:fixture-only")
     const group = "-1001234567"
+    const replacement = "-1007654321"
+    async function setGroup(id: string) {
+      const { config, revision } = await settings(db)
+      await saveSettings(db, { revision, config: { ...config, telegram: { ...config.telegram, chatId: id } } }, "test-manager")
+    }
     const calls: { method: string; body: any }[] = []
     let rejectNext = false, lost = false, isPublic = false
     const transport: typeof fetch = async (url, init) => {
@@ -80,17 +85,29 @@ medusaIntegrationTestRunner({ inApp: true, env: {
       }
       if (method === "sendMessage" && lost) throw Error("connection lost")
       const results: Record<string, unknown> = {
-        getChat: { id: Number(group), type: "supergroup", is_forum: true, username: isPublic ? "public" : undefined },
+        getChat: { id: Number(body.chat_id), type: "supergroup", is_forum: true, username: isPublic ? "public" : undefined },
         getMe: { id: 123456 }, getChatMember: { status: "administrator", can_manage_topics: true },
         createForumTopic: { message_thread_id: calls.length }, sendMessage: { message_id: calls.length },
       }
       if (!(method in results)) throw Error("Unexpected Telegram method")
       return Response.json({ ok: true, result: results[method] })
     }
+    await expect(configureOrders(db, { enabled: true }, transport)).rejects.toThrow("ORDER_FORUM_ID_REQUIRED")
+    await setGroup(group)
+    expect(await deliverySettings(db)).toMatchObject({ enabled: false, chatId: group })
+    // Upgrade a previous installation whose order group differed from the support group.
+    await db(settingsTable).insert({ origin: "https://test-api.tamir.rs", enabled: false, chat_id: replacement })
+    const legacy = { order_id: "order_legacy_group", display_id: 0, origin: "https://test-api.tamir.rs", chat_id: replacement }
+    await db(queueTable).insert({ ...legacy, encrypted_card: "old snapshot" })
+    await db.raw(orderTelegramSchema)
+    expect((await db(settingsTable).first()).chat_id).toBe(group)
+    expect(await db(queueTable).where(legacy).first()).toMatchObject({ state: "stopped", encrypted_card: null })
+    await db(queueTable).where(legacy).delete()
     isPublic = true
-    await expect(configureOrders(db, { enabled: true, chatId: group }, transport)).rejects.toThrow("ORDER_PRIVATE_FORUM_REQUIRED")
+    await expect(configureOrders(db, { enabled: true }, transport)).rejects.toThrow("ORDER_PRIVATE_FORUM_REQUIRED")
     isPublic = false
-    await configureOrders(db, { enabled: true, chatId: group }, transport)
+    await configureOrders(db, { enabled: true }, transport)
+    expect(calls.filter(c => c.method === "getChat").every(c => c.body.chat_id === group)).toBe(true)
     const run = (id: string) => notify({ event: { data: { id } }, container } as Parameters<typeof notify>[0])
     const orderService = container.resolve(Modules.ORDER)
     const manual = await orderService.createOrders({ currency_code: "rsd", items: [{ title: "Manual", quantity: 1, unit_price: 500 }] })
@@ -181,24 +198,39 @@ medusaIntegrationTestRunner({ inApp: true, env: {
     await work()
     expect(await db(queueTable).where({ order_id: second.id }).first()).toMatchObject({ state: "review" })
     expect(await work()).toBe(false)
-    await configureOrders(db, { enabled: false, chatId: group }, transport)
+    await configureOrders(db, { enabled: false }, transport)
     const disabled = await checkout(true)
     await run(disabled.id)
-    await configureOrders(db, { enabled: true, chatId: group }, transport)
+    await configureOrders(db, { enabled: true }, transport)
     await run(disabled.id)
     expect(await db(queueTable).where({ order_id: disabled.id }).first()).toBeUndefined()
 
+    const waiting = await checkout(true)
+    await run(waiting.id)
+    await db(queueTable).where({ order_id: waiting.id }).update({ next_at: new Date(Date.now() + 60000) })
     const interrupted = await checkout(true)
     await run(interrupted.id)
     await deliverOrder(container, async (url, init) => {
       const response = await transport(url, init)
       if (String(url).endsWith("/createForumTopic")) {
-        await configureOrders(db, { enabled: false, chatId: group }, transport)
-        await configureOrders(db, { enabled: true, chatId: group }, transport)
+        await setGroup(replacement)
       }
       return response
     })
     expect(await db(queueTable).where({ order_id: interrupted.id }).first()).toMatchObject({ state: "stopped", encrypted_card: null })
+    expect(await db(queueTable).where({ order_id: waiting.id }).first()).toMatchObject({ state: "stopped" })
+    expect(await deliverySettings(db)).toMatchObject({ enabled: true, chatId: replacement })
+    lost = false
+    const fresh = await checkout(true)
+    await run(fresh.id)
+    const start = calls.length
+    await work()
+    await work()
+    const writes = calls.slice(start).filter(c => ["createForumTopic", "sendMessage"].includes(c.method))
+    expect(writes.map(c => [c.method, c.body.chat_id])).toEqual([["createForumTopic", replacement], ["sendMessage", replacement]])
+    expect((await deliverySettings(db, fresh.id)).recent).toEqual([
+      expect.objectContaining({ order_id: fresh.id, chat_id: replacement, state: "sent" }),
+    ])
     expect(await work()).toBe(false)
 
   })

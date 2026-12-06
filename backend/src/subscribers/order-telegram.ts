@@ -8,7 +8,7 @@ export default async function orderTelegram({ event: { data }, container }: Subs
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   await db.transaction(async trx => {
     const config = await trx(settingsTable).where({ origin, enabled: true }).forShare().first()
-    if (!config) return
+    if (!config?.chat_id) return
     // The TAMIR checkout marks its cart. Native completion also creates the order-cart link.
     const order = await trx("order as o").join("order_cart as l", "l.order_id", "o.id")
       .join("cart as c", "c.id", "l.cart_id").where({ "o.id": data.id, "o.is_draft_order": false })

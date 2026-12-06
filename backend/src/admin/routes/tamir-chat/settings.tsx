@@ -281,7 +281,7 @@ export function Settings({ tab }: { tab: string }) {
       </div>
       <div hidden={tab !== 'telegram'} className="chat-section">
         <Heading level="h2">Telegram</Heading>
-        {tab === "telegram" && <OrderNotifications request={request} />}
+        {tab === "telegram" && <OrderNotifications request={request} groupChanged={draft.telegram.chatId !== state.config.telegram.chatId} />}
         <Text size="small">
           Сначала сохраните токен и настройки группы, затем проверьте соединение и установите webhook.
         </Text>
