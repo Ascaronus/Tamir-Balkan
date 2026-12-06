@@ -1,4 +1,8 @@
 name: Deploy TAMIR Staging
+run-name: >-
+  Deploy TAMIR Staging · ${{ github.event_name == 'workflow_dispatch'
+  && format('Manual deploy of {0}', inputs.sha)
+  || format('Verify run #{0}', github.event.workflow_run.run_number) }}
 
 # Staging (test.tamir.rs / test-api.tamir.rs) — автоматический деплой после Verify в main (ТЗ §2):
 #   pull request -> Verify (GitHub-hosted) -> merge в main -> Verify (push) -> этот workflow сам стартует.
@@ -20,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "40-символьный SHA коммита из main, прошедшего Verify"
+        description: "40-character SHA of a commit that passed Verify on main"
         required: true
         type: string
 

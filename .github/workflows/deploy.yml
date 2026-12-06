@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "40-символьный SHA коммита из main, прошедшего Verify"
+        description: "40-character SHA of a commit that passed Verify on main"
         required: true
         type: string
 
