@@ -320,8 +320,14 @@ export function Settings({ tab }: { tab: string }) {
           disabled={busy || !token}
           onClick={() =>
             void run(async () => {
-              setResult(await request('secrets', { kind: 'telegram', value: token }))
+              const saved = await request('secrets', { kind: 'telegram', value: token })
+              setResult(saved)
               setToken('')
+              const code = saved.telegram.installCode || saved.telegram.code
+              if (code) {
+                await refreshConnection().catch(() => {})
+                throw Error('Токен сохранён, но webhook не установлен. Код ошибки: ' + code)
+              }
               await refreshConnection()
             })
           }

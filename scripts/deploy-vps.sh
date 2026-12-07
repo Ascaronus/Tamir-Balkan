@@ -160,7 +160,7 @@ for(const [name, dir] of Object.entries(paths)) {
 JS
 trap 'echo "Build/preparation failed. Existing PM2 processes were not stopped. Backup: $backup_dir" >&2' ERR
 (cd "$release_dir/backend" && npm ci --no-audit --no-fund)
-node "$release_dir/scripts/check-review-config.cjs"
+node "$release_dir/scripts/check-review-config.cjs" "https://api.tamir.rs"
 node <<'JS'
 const path=require('node:path'), {spawnSync}=require('node:child_process')
 const config=require(path.join(process.env.TAMIR_RELEASE,'ecosystem.config.cjs'))

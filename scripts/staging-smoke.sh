@@ -57,7 +57,7 @@ check "порты инфраструктуры смотрят только на 
 check "pm2: $STAGING_PM2_BACKEND online" staging_pm2_online "$STAGING_PM2_BACKEND"
 check "pm2: $STAGING_PM2_FRONTEND online" staging_pm2_online "$STAGING_PM2_FRONTEND"
 check "pm2: процессы работают в каталоге релиза" staging_pm2_cwd_matches "$release_dir"
-check "конфиг отзывов проходит проверку" node "$release_dir/scripts/check-review-config.cjs"
+check "конфиг отзывов проходит проверку" node "$release_dir/scripts/check-review-config.cjs" "$STAGING_API_URL"
 
 backend_port="$(staging_release_env "$eco" "$STAGING_PM2_BACKEND" MEDUSA_BACKEND_PORT)"
 frontend_port="$(staging_release_env "$eco" "$STAGING_PM2_FRONTEND" NEXT_PUBLIC_BASE_FRONTEND_PORT)"

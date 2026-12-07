@@ -128,7 +128,7 @@ npm run build
 | --- | --- |
 | CHAT_ENCRYPTION_KEY | Backend, 64 hex, случайные 32 байта AES-256-GCM; необходим для записи secrets |
 | CHAT_ADMIN_EMAILS | Bootstrap manager emails через запятую; fallback BANNER_ADMIN_EMAILS, затем admin@tamir.local |
-| MEDUSA_PUBLIC_BACKEND_URL | Публичный HTTPS origin для webhook `/hooks/tamir-chat` |
+| MEDUSA_PUBLIC_BACKEND_URL | Публичный HTTPS origin текущего backend для webhook и уведомлений о заказах. Деплой проверяет соответствие окружению, см. [DEPLOY.md](../DEPLOY.md) |
 | GOOGLE_TRANSLATE_API_KEY | Существующий backend fallback; зашифрованный ключ из UI приоритетнее |
 | DATABASE_URL, REDIS_URL, JWT/COOKIE secrets, CORS | Существующая Medusa инфраструктура |
 | MEDUSA_PROXY_BACKEND_URL | Существующий внутренний origin backend для Next BFF |
