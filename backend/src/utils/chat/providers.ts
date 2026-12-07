@@ -1,3 +1,4 @@
+import { publicBackendOrigin } from './public-backend-origin'
 import type { Knex } from 'knex'
 import { secret, settings } from './settings'
 import { ChatError, safeCode } from './security'
@@ -98,7 +99,7 @@ export async function checkTelegram(db: Knex, transport: Transport = fetch) {
   })
 }
 export async function installWebhook(db: Knex) {
-  const base = process.env.MEDUSA_PUBLIC_BACKEND_URL
+  const base = publicBackendOrigin()
   if (!base) throw new ChatError(503, 'PUBLIC_BACKEND_URL_REQUIRED')
   const url = new URL('/hooks/tamir-chat', base)
   if (url.protocol !== 'https:') throw new ChatError(400, 'HTTPS_WEBHOOK_REQUIRED')

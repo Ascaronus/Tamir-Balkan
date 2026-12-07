@@ -165,6 +165,7 @@ function stagingFixtureSite(overrides = {}) {
     '{ name: "tamir-backend", env: { NODE_ENV: "production" } },' +
     '{ name: "tamir-frontend", env: { NODE_ENV: "production" } } ] }\n')
   const backendEnv = [
+    'MEDUSA_PUBLIC_BACKEND_URL=' + (overrides.origin ?? 'https://test-api.tamir.rs'),
     'JWT_SECRET=' + secret('jwt'),
     'COOKIE_SECRET=' + secret('cookie'),
     'REVIEW_RATE_SECRET=' + secret('rate'),
@@ -190,12 +191,12 @@ function stagingFixtureSite(overrides = {}) {
 
 const fs = require('node:fs')
 
-function runGate(site) {
+function runGate(site, expected = 'https://test-api.tamir.rs') {
   // process.env гейт читает первым: чистим CI-переменные, иначе fixture проверится не fixture-ом.
   const env = { ...process.env }
-  for (const key of ['JWT_SECRET', 'COOKIE_SECRET', 'REVIEW_RATE_SECRET', 'TURNSTILE_SECRET_KEY',
+  for (const key of ['MEDUSA_PUBLIC_BACKEND_URL', 'JWT_SECRET', 'COOKIE_SECRET', 'REVIEW_RATE_SECRET', 'TURNSTILE_SECRET_KEY',
     'NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_PORT']) delete env[key]
-  return spawnSync(process.execPath, [path.join(site, 'scripts/check-review-config.cjs')], { env, encoding: 'utf8' })
+  return spawnSync(process.execPath, [path.join(site, 'scripts/check-review-config.cjs'), expected], { env, encoding: 'utf8' })
 }
 
 test('staging secret template passes the product review-config gate', () => {
@@ -205,6 +206,19 @@ test('staging secret template passes the product review-config gate', () => {
     assert.equal(run.status, 0, `гейт должен пропустить staging-шаблон: ${run.stderr}`)
   } finally {
     fs.rmSync(site, { recursive: true, force: true })
+  }
+})
+
+test('deploy gate rejects missing, invalid and cross-environment chat origins', () => {
+  for (const origin of ['', 'https://test-api.tamir.rs', 'broken', 'http://api.tamir.rs', 'https://api.tamir.rs/path']) {
+    const site = stagingFixtureSite({ origin })
+    try {
+      const run = runGate(site, 'https://api.tamir.rs')
+      assert.notEqual(run.status, 0)
+      assert.match(run.stderr, /MEDUSA_PUBLIC_BACKEND_URL/)
+    } finally {
+      fs.rmSync(site, { recursive: true, force: true })
+    }
   }
 })
 

@@ -369,3 +369,30 @@ for (const locale of ['sr', 'en']) test(`chat presentation ${locale}: greetings,
   assert.equal(find(tree, n => n.props.className === 'tamir-chat-event'), null)
   assert.equal(find(tree, n => n.props.className?.includes('message-greeting')), null)
 })
+
+test('saving a Telegram token reports a failed webhook registration', async () => {
+  const h = hooks()
+  const config = {
+    title: {}, button: {}, theme: {}, templates: { welcome: { text: {} }, offline: { text: {} } },
+    telegram: { chatId: '' }, translation: { locales: [] },
+  }
+  const settings = { config, connections: [], secrets: [], revision: 1 }
+  const { Settings } = load('backend/src/admin/routes/tamir-chat/settings.tsx', {
+    react: h.react, './order-notifications': { OrderNotifications: 'Orders' },
+    '@medusajs/ui': { usePrompt: () => () => true, Alert: 'Alert', Button: 'Button', Input: 'Input' },
+    '../../../shared/chat-config': { templateNames: [] },
+  }, { fetch: async url => ({ ok: true, json: async () => url.endsWith('/settings') ? settings :
+    { telegram: { state: 'ok', installCode: 'PUBLIC_BACKEND_URL_REQUIRED' } } }) })
+  const render = () => h.render(() => Settings({ tab: 'telegram' }))
+  render()
+  await h.flush()
+  const input = () => find(render(), n => n.type === 'Input' && n.props.type === 'password')
+  input().props.onChange({ target: { value: 'fixture-token' } })
+  find(render(), n => n.props?.children === 'Сохранить / заменить токен').props.onClick()
+  await h.flush()
+  const view = render()
+  assert.match(find(view, n => n.type === 'Alert' && n.props.variant === 'error').props.children,
+    /Токен сохранён.*webhook не установлен.*PUBLIC_BACKEND_URL_REQUIRED/)
+  assert.equal(find(view, n => n.type === 'Alert' && n.props.variant === 'success'), null)
+  assert.equal(input().props.value, '')
+})

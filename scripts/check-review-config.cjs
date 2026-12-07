@@ -15,6 +15,23 @@ function envFor(app, files) {
 const backend = envFor('backend', ['.env'])
 const frontend = envFor('frontend', ['.env.production.local', '.env.local', '.env.production', '.env'])
 const issues = []
+// postbuild copies backend/.env to .medusa/server/.env.production; PM2 can override it.
+const filename = path.join(root, 'backend/.env')
+const fileOrigin = fs.existsSync(filename) && dotenv.parse(fs.readFileSync(filename)).MEDUSA_PUBLIC_BACKEND_URL
+const expectedOrigin = process.argv[2]
+function validChatOrigin(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && [url.origin, url.origin + '/'].includes(value) &&
+      (!expectedOrigin || url.origin === expectedOrigin)
+  } catch {
+    return false
+  }
+}
+if (![fileOrigin, backend.MEDUSA_PUBLIC_BACKEND_URL].every(validChatOrigin)) {
+  issues.push('backend MEDUSA_PUBLIC_BACKEND_URL: set ' + (expectedOrigin || 'a public HTTPS origin') +
+    ' in backend/.env and remove conflicting process overrides')
+}
 for (const name of ['JWT_SECRET', 'COOKIE_SECRET']) {
   const value = backend[name]
   if (!value || value.trim().length < 32 || /replace|changeme|supersecret|placeholder/i.test(value)) {

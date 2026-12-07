@@ -137,7 +137,7 @@ mkdir -p "$STAGING_SHARED_UPLOADS/static" "$STAGING_SHARED_UPLOADS/private-stati
 trap 'echo "Сборка/подготовка упала. Работающие процессы pm2 не тронуты. Бэкап: $backup_dir" >&2' ERR
 
 (cd "$release_dir/backend" && npm ci --no-audit --no-fund)
-node "$release_dir/scripts/check-review-config.cjs"
+node "$release_dir/scripts/check-review-config.cjs" "$STAGING_API_URL"
 
 staging_note "Сборка backend"
 staging_run "$release_dir" "$STAGING_PM2_BACKEND" npm run build

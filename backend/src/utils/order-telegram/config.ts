@@ -3,6 +3,9 @@ import type { ChatConfig } from "../../shared/chat-config"
 import { ChatError } from "../chat/security"
 import { telegram, type Transport } from "../chat/providers"
 
+import { publicBackendOrigin as orderOrigin } from "../chat/public-backend-origin"
+
+export { orderOrigin }
 export const settingsTable = "tamir_order_telegram_settings"
 export const queueTable = "tamir_order_telegram_delivery"
 export const orderTelegramSchema = `
@@ -38,13 +41,6 @@ export const orderTelegramSchema = `
   SELECT tamir_order_telegram_follow_group(coalesce(btrim(config #>> '{telegram,chatId}'), ''))
     FROM tamir_chat_settings WHERE id = 1;
 `
-
-export function orderOrigin() {
-  const url = process.env.MEDUSA_PUBLIC_BACKEND_URL
-  if (!url) return null
-  const origin = new URL(url)
-  return ["https:", "http:"].includes(origin.protocol) ? origin.origin : null
-}
 
 export async function privateForum(db: Knex, chatId: string, transport: Transport) {
   const group = await telegram(db, "getChat", { chat_id: chatId }, transport)
