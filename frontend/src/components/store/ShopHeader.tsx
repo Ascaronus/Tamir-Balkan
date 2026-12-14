@@ -12,8 +12,10 @@ import { CategoryNavigation } from "./CategoryNavigation"
 import { DesignIcon } from "./DesignIcon"
 
 function HomeContacts() {
+  const t = useTranslations()
   return (
     <div className="header-contacts">
+      <span className="header-contact-label">{t("header.contactUs")}</span>
       <a className="header-phone" href="tel:+381638854907">+381 63 885 4907</a>
       <div className="header-messengers">
         <a className="icon-button" href="viber://chat?number=%2B381638854907">

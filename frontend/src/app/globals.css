@@ -52,9 +52,19 @@ body {
 .page-content { max-width: 1440px; margin-inline: auto; padding: 48px; }
 .shop-header { border-bottom: 1px solid var(--store-border); background: white; }
 .shop-header-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 140px; gap: 24px; }
-.header-end { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: flex-end; column-gap: 24px; }
-.header-contacts { flex: 1 0 auto; display: grid; grid-template-columns: 5fr max-content 7fr; justify-items: center; }
-.header-contacts > * { grid-column: 2; }
+.header-end { display: flex; align-items: center; justify-content: flex-end; column-gap: 24px; }
+.header-contacts { display: grid; flex: none; justify-items: center; }
+/* Anchor contacts to the space beside the logo, independent of account and wishlist width. */
+@media (min-width: 1150px) {
+  .header-contacts { margin-inline-start: max(0px, 40% - 210px); }
+  .header-contacts + .header-actions { flex: 1; min-width: 0; container: header-controls / inline-size; }
+}
+@media (min-width: 901px) and (max-width: 1149px) {
+  .header-end:has(.header-contacts) { flex-direction: column-reverse; justify-content: center; row-gap: 6px; }
+  .header-contacts + .header-actions { justify-content: center; }
+  .header-messengers .icon-button { height: 32px; }
+}
+.header-contact-label { color: var(--store-text-muted); font-size: 14px; font-weight: 500; line-height: 20px; }
 .header-phone { font-size: 20px; font-weight: 600; line-height: 32px; white-space: nowrap; }
 .header-phone:hover { color: var(--store-accent); text-decoration: underline; }
 .header-messengers { display: flex; gap: 8px; }
@@ -197,7 +207,7 @@ body {
   .header-end { column-gap: 16px; }
 }
 @media (max-width: 1379px) {
-  .header-phone { font-size: 16px; }
+  .header-phone { font-size: 16px; line-height: 26px; }
   .header-messengers { gap: 0; }
 }
 @media (max-width: 1100px) {
@@ -216,7 +226,8 @@ body {
   .page-content { padding: 32px 24px; }
   .shop-header-row { min-height: 138px; padding: 16px 16px 8px; row-gap: 16px; column-gap: 8px; }
   .header-end { display: contents; }
-  .header-contacts { grid-column: 3; grid-row: 1; justify-self: center; }
+  .header-contacts { grid-column: 3; grid-row: 1; justify-self: center; margin-block: -8px; }
+  .header-contact-label { font-size: 12px; line-height: 16px; }
   .header-phone { line-height: 22px; }
   .header-messengers .icon-button { height: 32px; }
   .header-messengers img { width: 23px; height: 23px; }
@@ -555,6 +566,23 @@ body { line-height: 1.5; }
 @media (max-width: 500px) {
   .header-actions { gap: 0; }
   .header-account-name { max-width: 64px; }
+}
+
+.header-contacts + .header-actions .header-cart-preview { flex: none; }
+.header-contacts + .header-actions .header-account-trigger { max-width: min(100%, 210px); }
+@media (min-width: 1201px) and (max-width: 1540px) {
+  .header-contacts + .header-actions { gap: 8px; }
+}
+@container header-controls (width < 515px) {
+  .header-wishlist .header-action-label { display: none; }
+  .header-wishlist { position: relative; }
+  .header-wishlist .wishlist-count { position: absolute; top: -3px; right: -3px; min-width: 20px; border-radius: 12px; padding: 2px 5px; text-align: center; color: white; background: var(--store-accent); font-size: 11px; line-height: 14px; }
+  .header-actions .header-wishlist .wishlist-count::before, .header-actions .header-wishlist .wishlist-count::after { content: none; }
+}
+@container header-controls (width < 350px) {
+  .header-action { min-width: 44px; justify-content: center; padding-inline: 4px; gap: 4px; }
+  .header-action-label { display: none; }
+  .header-account-name { font-size: 14px; }
 }
 
 /* Header mini-cart: disclosure only; all cart state comes from CartProvider. */
