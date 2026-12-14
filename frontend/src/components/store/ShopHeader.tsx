@@ -1,7 +1,6 @@
 "use client"
 import { WishlistLink } from "@/components/wishlist/WishlistLink"
 import Image from "next/image"
-import { usePathname } from "next/navigation"
 import Link from "@/components/i18n/LocalizedLink"
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher"
 import { useTranslations } from "@/components/i18n/LocaleProvider"
@@ -11,7 +10,7 @@ import { HeaderAccount } from "@/components/auth/HeaderAccount"
 import { CategoryNavigation } from "./CategoryNavigation"
 import { DesignIcon } from "./DesignIcon"
 
-function HomeContacts() {
+function HeaderContacts() {
   const t = useTranslations()
   return (
     <div className="header-contacts">
@@ -34,8 +33,6 @@ function HomeContacts() {
 
 export function ShopHeader({ onOpenCatalog, menuOpen = false }: { countryCode?: "rs"; onOpenCatalog: () => void; menuOpen?: boolean }) {
   const t = useTranslations()
-  const pathname = usePathname()
-  const isHome = pathname === "/" || pathname === "/rs" || pathname === "/en"
   return <header className="shop-header">
     <div className="shop-header-row store-container">
       <div className="header-tools">
@@ -43,7 +40,7 @@ export function ShopHeader({ onOpenCatalog, menuOpen = false }: { countryCode?: 
       </div>
       <div className="header-brand"><Link href="/" className="brand-link" aria-label={t("header.homeAria")}><Image src="/tamir-logo.png" alt="TAMIR — Collection for men" width={2048} height={1613} sizes="(max-width: 900px) 94px, 120px" className="brand-logo" preload /></Link><AdminPanelLink /></div>
       <div className="header-end">
-        {isHome && <HomeContacts />}
+        <HeaderContacts />
         <div className="header-actions">
           <div className="header-language"><LanguageSwitcher /></div>
           <WishlistLink />

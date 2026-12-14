@@ -20,6 +20,16 @@
 - **THEN** сервер выбирает локаль `en`
 - **AND** запросы контента идут с `x-medusa-locale: en`
 
+### Requirement: Storefront pages share localized header contacts and footer
+
+Все страницы витрины MUST использовать одну общую шапку и один футер. Телефон и ссылки Viber, WhatsApp и Telegram остаются доступными при переходе с главной на внутренние страницы и при прямом открытии адреса.
+
+#### Scenario: Contacts remain visible on internal pages
+
+- **WHEN** покупатель открывает категорию, карточку товара, корзину, оформление, кабинет или информационную страницу
+- **THEN** над номером отображается «Kontaktirajte nas» для `sr` или «Contact us» для `en`
+- **AND** смена языка меняет подпись и сохраняет адреса контактных ссылок
+
 ### Requirement: Root path is permanently redirected to /rs
 
 Прокси обязан (MUST) для пути `/` отвечать `308` на `/rs` с сохранением параметров запроса. Cookie `store_locale` и `Accept-Language` не меняют это назначение. Ответ сохраняет `Cache-Control: private, no-store`, без `Vary: Accept-Language, Cookie`. Прямые адреса `/rs` и `/en` и переключатель языка сохраняют свою локаль.

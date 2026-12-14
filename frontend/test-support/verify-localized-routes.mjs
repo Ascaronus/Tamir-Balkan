@@ -37,6 +37,16 @@ for (const path of storefrontPages) {
 assert.deepEqual(missingTwins, [], 'localized route tree must stay symmetric')
 console.log(`PASS static locale route symmetry: ${localizedPairs.length} pairs`)
 
+function verifyStoreShell(html, path, language) {
+  const headers = html.match(/<header class="shop-header">[\s\S]*?<\/header>/g) ?? []
+  assert.equal(headers.length, 1, path)
+  assert.equal((html.match(/<footer class="store-footer">/g) ?? []).length, 1, path)
+  assert.equal((html.match(/<main\b/g) ?? []).length, 1, path)
+  const label = language === 'en' ? 'Contact us' : 'Kontaktirajte nas'
+  assert.ok(headers[0].includes(`>${label}</span>`), path)
+  assert.equal((headers[0].match(/href="tel:\+381638854907"/g) ?? []).length, 1, path)
+}
+
 // Real-server regression: locale headers must survive production routing.
 const port = 3137
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -54,6 +64,7 @@ try {
     assert.equal(res.status, 200, path)
     const html = await res.text()
     assert.match(html, new RegExp(`<html[^>]*lang="${language}"`), path)
+    verifyStoreShell(html, path, language)
     if (path === '/rs' || path === '/en') {
       assert.ok(html.includes(`rel="canonical" href="https://tamir.rs${path}"`), path)
       assert.ok(html.includes('href="/rs/korpa"') || language === 'en', path)
@@ -74,6 +85,7 @@ try {
       assert.equal(res.status, 200, path)
       const html = await res.text()
       assert.match(html, new RegExp(`<html[^>]*lang="${language}"`), path)
+      verifyStoreShell(html, path, language)
       if (language === 'en') assert.doesNotMatch(html, /<a[^>]*href="\/rs\//, path)
       console.log(`PASS pair ${path}: ${language}`)
     }
