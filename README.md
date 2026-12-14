@@ -11,6 +11,7 @@
 | Вход на сайт (308 → `/rs`) | https://tamir.rs |
 | Главная SR / EN | https://tamir.rs/rs · https://tamir.rs/en |
 | Каталог SR / EN | https://tamir.rs/rs/catalog · https://tamir.rs/en/catalog |
+| [Товарный фид Сербии](docs/PRODUCT-FEEDS.md) | https://tamir.rs/feeds/products-rs.xml |
 | Товар SR / EN | https://tamir.rs/rs/products/... · https://tamir.rs/en/products/... |
 | Корзина SR / EN | https://tamir.rs/rs/korpa · https://tamir.rs/en/cart |
 | Избранное SR / EN | https://tamir.rs/rs/wishlist · https://tamir.rs/en/wishlist |

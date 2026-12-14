@@ -1,0 +1,61 @@
+.feed-panel,
+.feed-panel [role="tablist"] {
+  min-width: 0;
+}
+.feed-line,
+.feed-url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feed-line {
+  flex-wrap: wrap;
+}
+.feed-url {
+  flex: 1;
+  min-width: min(100%, 280px);
+  padding: 4px 8px;
+}
+.feed-url code {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.feed-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  background: var(--border-base);
+  gap: 1px;
+}
+.feed-stats > div {
+  background: var(--bg-base);
+}
+.feed-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.feed-scroll table td {
+  height: auto;
+  min-width: 100px;
+  max-width: 420px;
+  padding-block: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.feed-scroll table td:first-child {
+  min-width: 180px;
+}
+.feed-ids,
+.feed-xml {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.feed-ids {
+  max-height: 200px;
+  overflow: auto;
+}
+@media (max-width: 700px) {
+  .feed-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

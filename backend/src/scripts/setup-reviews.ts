@@ -1,3 +1,4 @@
+import { feedSchema } from "../utils/product-feed/schema"
 import { orderTelegramSchema } from "../utils/order-telegram/config"
 import { staffLinkSchema } from "../utils/staff-links"
 import { customerCartSchema } from "../utils/customer-cart"
@@ -24,6 +25,7 @@ export default async function setupReviews({ container }: ExecArgs) {
     await trx.raw(wishlistSchema)
     await trx.raw(staffLinkSchema)
     await trx.raw(orderTelegramSchema)
+    await trx.raw(feedSchema)
     await trx.raw(customerCartSchema)
     await trx.raw(reviewSchema)
     await trx.raw(productUrlSchema)

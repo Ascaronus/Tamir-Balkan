@@ -4,6 +4,8 @@
 
 ## Running and Operations
 
+- [Товарные фиды Сербии](PRODUCT-FEEDS.md) — Medusa, публикация XML, настройка и откат.
+
 - [План отказа от Docker](DOCKER-EXIT-PLAN.md) — перенос PostgreSQL и Redis в системные службы VPS; план, ещё не выполнен.
 
 - [Переменные окружения](ENVIRONMENT.md) — что хранится на backend/frontend, локальный запуск и обновление конфигурации.

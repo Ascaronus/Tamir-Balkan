@@ -15,6 +15,7 @@ const commerce = new Set((
 export function appointedAccess(method: string, path: string, id: string) {
   if (path === "/admin/staff-activity/visits") return method === "POST"
   const read = method === "GET" || method === "HEAD"
+  if (path === "/admin/product-feeds") return read
   if (path === "/admin/users/me" || path === "/admin/users/" + id || path === "/admin/staff-activity") return read
   if (/^\/admin\/customers(?:\/[^/]+(?:\/addresses|\/customer-groups)?)?$/.test(path)) return read
   if (/^\/admin\/tamir-chat\/(?:access|overview|dialog|history|conversations|image|status|seen|reply|retry|delete)$/.test(path)) return true
