@@ -35,13 +35,20 @@ export function ShopHeader({ onOpenCatalog, menuOpen = false }: { countryCode?: 
   const pathname = usePathname()
   const isHome = pathname === "/" || pathname === "/rs" || pathname === "/en"
   return <header className="shop-header">
-    <div className={`shop-header-row store-container${isHome ? " home-header" : ""}`}>
+    <div className="shop-header-row store-container">
       <div className="header-tools">
         <button type="button" onClick={onOpenCatalog} className="icon-button mobile-menu" aria-label={t("header.catalog")} aria-haspopup="dialog" aria-controls="store-sidebar" aria-expanded={menuOpen}><DesignIcon name="menu" /></button>
       </div>
       <div className="header-brand"><Link href="/" className="brand-link" aria-label={t("header.homeAria")}><Image src="/tamir-logo.png" alt="TAMIR — Collection for men" width={2048} height={1613} sizes="(max-width: 900px) 94px, 120px" className="brand-logo" preload /></Link><AdminPanelLink /></div>
-      {isHome && <HomeContacts />}
-      <div className="header-actions"><div className="header-language"><LanguageSwitcher /></div><WishlistLink /><HeaderAccount /><CartPreview /></div>
+      <div className="header-end">
+        {isHome && <HomeContacts />}
+        <div className="header-actions">
+          <div className="header-language"><LanguageSwitcher /></div>
+          <WishlistLink />
+          <HeaderAccount />
+          <CartPreview />
+        </div>
+      </div>
     </div>
     <div className="header-categories"><CategoryNavigation horizontal /></div>
   </header>
