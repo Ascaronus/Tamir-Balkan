@@ -1,6 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { createRegionsWorkflow } from "@medusajs/medusa/core-flows"
+import { completeCartWorkflowId, createRegionsWorkflow } from "@medusajs/medusa/core-flows"
 import { randomBytes } from "node:crypto"
 import jwt from "jsonwebtoken"
 import { isAxiosError } from "axios"
@@ -15,19 +15,21 @@ import notify from "../../src/subscribers/order-telegram"
 jest.mock("../../src/utils/order-email", () => ({ sendOrderEmail: jest.fn().mockResolvedValue(undefined) }))
 jest.setTimeout(120000)
 
-// Medusa's Store API can report that completion is still in progress.
-// Repeat only that response for the same cart; a persistent conflict fails the test.
-async function waitForCompletion<T>(complete: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await complete()
-    } catch (error) {
-      if (!isAxiosError(error) || error.response?.status !== 409 ||
-          error.response.data?.type !== "conflict" ||
-          error.response.data?.code !== "invalid_state_error" ||
-          attempt >= 7) throw error
-      await new Promise(resolve => setTimeout(resolve, Math.min(250 * 2 ** attempt, 4000)))
+// A second POST can start a competing workflow while Medusa still holds the cart lock.
+async function completeOnce<T>(post: () => Promise<T>, readResult: () => Promise<T | undefined>): Promise<T> {
+  try {
+    return await post()
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 409 ||
+        error.response.data?.type !== "conflict" ||
+        error.response.data?.code !== "invalid_state_error") throw error
+
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 500))
+      const result = await readResult()
+      if (result !== undefined) return result
     }
+    throw error
   }
 }
 
@@ -36,30 +38,50 @@ describe("Store cart completion responses", () => {
     type: "conflict", code: "invalid_state_error",
   } } }
 
-  it("waits for an in-progress checkout and returns the confirmed order", async () => {
+  it("reads the confirmed order after a conflict without repeating checkout", async () => {
     const result = { type: "order", order: { id: "order_test" } }
-    const post = jest.fn().mockRejectedValueOnce(busy).mockResolvedValue(result)
-    await expect(waitForCompletion(post)).resolves.toBe(result)
-    expect(post).toHaveBeenCalledTimes(2)
+    const post = jest.fn().mockRejectedValue(busy)
+    const read = jest.fn().mockResolvedValueOnce(undefined).mockResolvedValue(result)
+    await expect(completeOnce(post, read)).resolves.toBe(result)
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(2)
   })
 
-  it("propagates other conflicts immediately and stops retrying a persistent busy cart", async () => {
-    const other = { ...busy, response: { status: 409, data: { type: "TransactionNotStartedError", code: "invalid_state_error" } } }
-    const conflict = jest.fn().mockRejectedValue(other)
-    await expect(waitForCompletion(conflict)).rejects.toBe(other)
-    expect(conflict).toHaveBeenCalledTimes(1)
+  it.each([
+    { status: 409, data: { type: "TransactionNotStartedError", code: "invalid_state_error" } },
+    { status: 500, data: busy.response.data },
+  ])("propagates unrelated errors immediately ($status)", async response => {
+    const error = { isAxiosError: true, response }
+    const read = jest.fn()
+    await expect(completeOnce(jest.fn().mockRejectedValue(error), read)).rejects.toBe(error)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it("propagates a failed checkout during recovery without submitting again", async () => {
+    const post = jest.fn().mockRejectedValue(busy)
+    const failure = new Error("Checkout reverted")
+    const read = jest.fn().mockRejectedValue(failure)
+    await expect(completeOnce(post, read)).rejects.toBe(failure)
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it("fails a persistent conflict after bounded reads without a second POST", async () => {
     jest.useFakeTimers()
     try {
       const post = jest.fn().mockRejectedValue(busy)
-      const failure = expect(waitForCompletion(post)).rejects.toBe(busy)
+      const read = jest.fn().mockResolvedValue(undefined)
+      const failure = expect(completeOnce(post, read)).rejects.toBe(busy)
       await jest.runAllTimersAsync()
       await failure
-      expect(post).toHaveBeenCalledTimes(8)
+      expect(post).toHaveBeenCalledTimes(1)
+      expect(read).toHaveBeenCalledTimes(40)
     } finally {
       jest.useRealTimers()
     }
   })
 })
+
 medusaIntegrationTestRunner({ inApp: true, env: {
   CHAT_ENCRYPTION_KEY: randomBytes(32).toString("hex"), MEDUSA_PUBLIC_BACKEND_URL: "https://test-api.tamir.rs",
 }, testSuite: ({ api, getContainer }) => {
@@ -153,22 +175,42 @@ medusaIntegrationTestRunner({ inApp: true, env: {
         const response = await api.post(path, {}, completionOptions)
         return response.data
       })
-      // Exercise Medusa's real HTTP 409 serialization on the first checkout.
-      // The next request uses the native workflow, payment session and database.
+      const orderLinks = () => db("order_cart").where({ cart_id: cart.id }).whereNull("deleted_at").select("order_id")
+      const readResult = jest.fn(async () => {
+        // The order link can exist before payment authorization and lock release.
+        const execution = await db("workflow_execution").where({ workflow_id: completeCartWorkflowId })
+          .whereRaw("context #>> '{data,payload,id}' = ?", [cart.id]).whereNull("deleted_at").first("state")
+        if (execution?.state === "failed" || execution?.state === "reverted") {
+          throw new Error(`Checkout ${cart.id} ${execution.state}`)
+        }
+        if (execution?.state !== "done") return undefined
+        const links = await orderLinks()
+        expect(links).toHaveLength(1)
+        const { data } = await api.get(`/store/orders/${links[0].order_id}`, options)
+        return { type: "order", order: data.order }
+      })
+
+      // Run the real checkout, then simulate a late completion acknowledgement.
+      // The HTTP handler still serializes the 409 and recovery must read the real order.
       const engine = container.resolve(Modules.WORKFLOW_ENGINE)
-      const busy = simulateInProgress ? jest.spyOn(engine, "run").mockImplementationOnce(async () =>
-        ({ transaction: { hasFinished: () => false } }) as never) : undefined
-      const completed = await waitForCompletion(post).finally(() => busy?.mockRestore())
-      if (simulateInProgress) expect(post.mock.calls.length).toBeGreaterThan(1)
+      const runWorkflow = engine.run.bind(engine)
+      const busy = simulateInProgress ? jest.spyOn(engine, "run").mockImplementationOnce(async (...args) => {
+        const outcome = await runWorkflow(...args)
+        if (!outcome.errors?.length) return { ...outcome, transaction: { hasFinished: () => false } }
+        return outcome
+      }) : undefined
+      const completed = await completeOnce(post, readResult).finally(() => busy?.mockRestore())
+      expect(post).toHaveBeenCalledTimes(1)
+      if (simulateInProgress) expect(readResult).toHaveBeenCalled()
       expect(completed.type).toBe("order")
-      const links = await db("order_cart").where({ cart_id: cart.id }).whereNull("deleted_at").select("order_id")
-      expect(links).toEqual([{ order_id: completed.order.id }])
+      expect((await carts.retrieveCart(cart.id)).completed_at).toBeTruthy()
+      expect(await orderLinks()).toEqual([{ order_id: completed.order.id }])
       return completed.order
     }
     const external = await checkout(false, true)
     await run(external.id)
     expect(await db(queueTable).where({ order_id: external.id }).first()).toBeUndefined()
-    const completed = await checkout(true)
+    const completed = await checkout(true, true)
     const id = completed.id
     for (let n = 0; n < 50 && !await db(queueTable).where({ order_id: id }).first(); n++)
       await new Promise(resolve => setTimeout(resolve, 50))
