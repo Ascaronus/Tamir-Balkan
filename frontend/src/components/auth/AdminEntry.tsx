@@ -27,8 +27,8 @@ export function AdminEntry() {
     enter().catch(() => { if (!abort.signal.aborted) setFailed(true) })
     return () => abort.abort()
   }, [])
-  return <main className="mx-auto max-w-lg p-6">
+  return <div className="mx-auto max-w-lg p-6">
     <p role="status">{failed ? t("header.adminEntryError") : t("common.loading")}</p>
     {failed && <a className="underline" href={locale === "en" ? "/en" : "/rs"}>{t("header.homeAria")}</a>}
-  </main>
+  </div>
 }

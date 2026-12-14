@@ -95,7 +95,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 
 Слой: `unit` — чистые функции/модули; `handler` — обработчик маршрута без сетевого HTTP (фейковые `req/res` либо `NextResponse`); `component` — логика UI на harness; `db-integration` — реальная PostgreSQL; `http-integration` — реальный HTTP в процессе; `scenario` — скриптовый сценарий на одноразовой базе. Имя с ⚠ не означает сетевой/реальный слой — смотри колонку границ.
 
-### Frontend (`frontend/tests/`, 48 files)
+### Frontend (`frontend/tests/`, 51 files)
 
 Среда: `node --test` + TypeScript loader (`test-support/register.mjs`); браузер, dev/live-сервер и реальная Medusa не участвуют.
 
@@ -146,6 +146,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | stable-updates.test.mjs | компонент (harness) | API товаров, роутер, локализованный провайдер | Стабильные обновления: удаление из wishlist/корзины без перезагрузки каталога, догрузка только новых товаров, отброс поздних ответов при смене аккаунта/локали |
 | store-fetch-cache.test.mjs | unit | Next data-cache (подменный `fetch`) | `revalidate` 60 с для регионов/категорий и 300 с для баннеров, локаль категории в query `?locale=` вместо заголовка (PR #70) |
 | store-fetch-timeout.test.mjs | unit | `AbortController`, таймеры | Единый дедлайн `timedSignal` для store-фетчей, `TimeoutError` по истечении, ретрансляция внешнего abort, aborted-вызывающий не начинает запрос (PR #69) |
+| store-header.test.mjs | компонент (harness) | Подменены навигация Next и соседние элементы шапки | TB-75. На главной и внутренних маршрутах SR и EN показывается один блок с локализованной подписью, телефоном и тремя ссылками на мессенджеры. |
 | tamir-chat.test.mjs | unit + handler | `next/server` BFF, fetch/cookie/SSE подменены | Чат через frontend BFF: гостевой session за reverse proxy с настроенным публичным origin, отказ чужим/`null`/внутренним origin и при подделанных proxy-заголовках, protected guest-cookie и очистка proof после claim, срез bearer и SSE-cursor без токенов в query, лимит тела и пути, дедуп SSE по ID, отправка Enter с сохранением Shift+Enter/IME, ограничения выбора картинки, приватные no-store ответы, локализация статусных сообщений и скрытие «sent» из текста диалога (15 тестов) |
 | variant-stock.test.mjs | unit (хук, harness) | `cart-client.getVariantStock` подменён, таймеры | Хук остатков варианта: поздние (stale) ответы отбрасываются, обновление по фокусу окна, при сбое запроса остатки не выдумываются (не подставляется ноль) |
 | wishlist.test.mjs | unit + компонент (harness) | Medusa wishlist API | Состояние wishlists: одна загрузка и синхронизация подписчиков, защита от двойного клика, сохранность сердечка при сбое сохранения, гость → существующий login и один сохран после входа |

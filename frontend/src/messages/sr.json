@@ -30,6 +30,7 @@
     "close": "Zatvori",
     "previous": "Prethodna",
     "next": "Sledeća",
+    "pageNotFound": "Stranica nije pronađena",
     "loadFailed": "Prodavnica nije dostupna. Pokušajte ponovo."
   },
   "countries": {

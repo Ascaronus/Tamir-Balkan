@@ -30,6 +30,7 @@
     "close": "Close",
     "previous": "Previous",
     "next": "Next",
+    "pageNotFound": "Page not found",
     "loadFailed": "Unable to load the shop. Please try again."
   },
   "countries": {
