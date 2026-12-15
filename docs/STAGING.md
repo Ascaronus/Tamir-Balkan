@@ -230,6 +230,17 @@ sudo -u actions-runner bash scripts/staging-smoke.sh
 (норма `PASS=21 FAIL=0 GAP=0`). Полное описание, координаты правила в Cloudflare и порядок снятия
 URL из индекса: [GOOGLE-SEARCH-CONSOLE.md](GOOGLE-SEARCH-CONSOLE.md).
 
+### Google Analytics
+
+На `test.tamir.rs`, localhost и других хостах за пределами `tamir.rs` и `www.tamir.rs`
+витрина не загружает тег GA4. Ограничение проверяет текущее имя хоста в браузере.
+Даже заранее сохранённое согласие из QA-фикстур не включает отправку событий. Отказ
+на стенде не удаляет аналитические cookie родительского домена. Существующие записи
+в отчётах не меняются. Новые переменные окружения и фильтры GA4 для этого не нужны.
+
+Проверьте [E2E-18](https://github.com/Ascaronus/Tamir-QA-Automation/blob/main/tests/e2e/test_cookie_banner.py)
+после выкладки. Для проверки приёма событий используйте [чек-лист релиза](LEGAL-AND-COOKIES.md#проверка-ga4-после-выпуска).
+
 ## Data: Anonymized Dump from Production
 
 Стенд стартует на копии прода, но обезличенной. Порядок: с прода снимается `pg_dump`, затем на

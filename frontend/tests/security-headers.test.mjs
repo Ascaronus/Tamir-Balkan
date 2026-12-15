@@ -94,6 +94,21 @@ test("CSP lists exactly the third-party origins the storefront actually loads", 
   assert.equal(parts["frame-src"].length, 1)
 })
 
+test("production CSP permits GA4 beacons and pixels without granting additional script sources", async () => {
+  await withEnv({ NODE_ENV: "production", NEXT_PUBLIC_MEDUSA_BACKEND_URL: "https://api.tamir.rs" }, async () => {
+    const parts = await csp()
+    for (const directive of ["connect-src", "img-src"]) {
+      const sources = parts[directive]
+      for (const origin of ["https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com"]) {
+        assert.ok(sources.includes(origin), `${directive} must allow ${origin}`)
+        assert.ok(!parts["script-src"].includes(origin))
+      }
+      assert.ok(sources.includes("https://www.googletagmanager.com"))
+      assert.ok(!sources.some(s => ["*", "*://*", "https:", "https://*.google.com"].includes(s) || s.includes("doubleclick.net")))
+    }
+  })
+})
+
 test("CSP allows eval only for the development runner", async () => {
   await withEnv({ NODE_ENV: "production" }, async () => {
     assert.ok(!(await csp())["script-src"].includes("'unsafe-eval'"))

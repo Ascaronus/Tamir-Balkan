@@ -39,7 +39,39 @@ test('acceptance loads exactly one tag, with advertising disabled',()=>{
  assert.equal(commands[0][2].analytics_storage,'denied')
  assert.equal(commands[0][2].ad_storage,'denied')
  assert.equal(commands[1][2].analytics_storage,'granted')
- assert.equal(commands[3][2].allow_google_signals,false)
+ assert.equal(commands[0][2].ad_user_data,'denied')
+ assert.equal(commands[0][2].ad_personalization,'denied')
+ assert.deepEqual(Object.keys(commands[1][2]),['analytics_storage'])
+ assert.deepEqual(Array.from(commands, cmd=>cmd[0]),['consent','consent','set','js'])
+ assert.equal(commands[2][1].allow_google_signals,false)
+ assert.equal(commands[2][1].allow_ad_personalization_signals,false)
+ assert.equal(commands[2][1].cookie_expires,180*24*60*60)
+ const tag=b.scripts.get('tamir-google-tag')
+ assert.equal(tag.src,'https://www.googletagmanager.com/gtm.js?id=G-0L34ZN3ZB6')
+ assert.equal(tag.async,true)
+ assert.equal(b.window['ga-disable-G-0L34ZN3ZB6'],false)
+})
+test('saved consent enables the stream on both public hosts',()=>{
+ for(const host of ['tamir.rs','www.tamir.rs']) {
+  const b=browser('tamir_consent_v1=accepted')
+  b.globals.location.hostname=host
+  assert.equal(b.consent.startAnalytics(),true)
+  assert.equal(b.scripts.size,1)
+  assert.equal(b.window['ga-disable-G-0L34ZN3ZB6'],false)
+ }
+})
+test('staging never starts GA4 or clears parent-domain analytics cookies',()=>{
+ for(const host of ['test.tamir.rs','test-api.tamir.rs','localhost','127.0.0.1','tamir.rs.example.org']) {
+  const b=browser('tamir_consent_v1=accepted; _ga=parent')
+  b.globals.location.hostname=host
+  assert.equal(b.consent.startAnalytics(),false,host)
+  b.consent.stopAnalytics()
+  assert.equal(b.scripts.size,0)
+  assert.equal(b.window.dataLayer,undefined)
+  assert.equal(b.window.gtag,undefined)
+  assert.equal(b.writes.length,0)
+  assert.ok(b.document.cookie.includes('_ga=parent'))
+ }
 })
 test('withdrawal disables analytics and clears GA cookies without deleting cart or language',()=>{
  const b=browser('tamir_consent_v1=accepted; _ga=old; _ga_0L34ZN3ZB6=old; store_locale=en; session=keep')

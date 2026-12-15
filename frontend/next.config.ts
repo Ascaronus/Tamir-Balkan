@@ -10,6 +10,8 @@ const frontendRoot = path.resolve(process.cwd())
 
 /** Домены третьей стороны, которые витрина грузит сама: GA4 (после согласия) и Cloudflare Turnstile (формы). */
 const GA_TAG_ORIGIN = "https://www.googletagmanager.com"
+// GA4 sends events to regional endpoints, separate from the tag loader.
+const GA_COLLECTION_ORIGINS = "https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com"
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 const ALLOWED_IMAGE_ORIGINS = [
   "https://medusa-public-images.s3.eu-west-1.amazonaws.com",
@@ -46,8 +48,8 @@ function contentSecurityPolicy(): string {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${devEval} ${GA_TAG_ORIGIN} ${TURNSTILE_ORIGIN}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${ALLOWED_IMAGE_ORIGINS.join(" ")} ${apiOrigin}`,
-    `connect-src 'self' ${apiOrigin} ${GA_TAG_ORIGIN} ${TURNSTILE_ORIGIN}`,
+    `img-src 'self' data: blob: ${ALLOWED_IMAGE_ORIGINS.join(" ")} ${apiOrigin} ${GA_TAG_ORIGIN} ${GA_COLLECTION_ORIGINS}`,
+    `connect-src 'self' ${apiOrigin} ${GA_TAG_ORIGIN} ${GA_COLLECTION_ORIGINS} ${TURNSTILE_ORIGIN}`,
     // Шрифты next/font/google скачиваются на сборке и отдаются с `/self`, поэтому внешний origin здесь не нужен.
     "font-src 'self'",
     `frame-src ${TURNSTILE_ORIGIN}`,
