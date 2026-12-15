@@ -37,8 +37,13 @@ type AnalyticsWindow = Window & {
   "ga-disable-G-0L34ZN3ZB6"?: boolean
 }
 
+// Staging and local builds can share the production bundle and accepted QA cookies.
+function isAnalyticsHost(): boolean {
+  return location.hostname === "tamir.rs" || location.hostname === "www.tamir.rs"
+}
+
 export function startAnalytics(): boolean {
-  if (readConsent(document.cookie) !== "accepted") return false
+  if (!isAnalyticsHost() || readConsent(document.cookie) !== "accepted") return false
   const w = window as AnalyticsWindow
   if (document.getElementById("tamir-google-tag")) return true
   w[`ga-disable-${GA_ID}`] = false
@@ -48,17 +53,19 @@ export function startAnalytics(): boolean {
   w.gtag = function () { w.dataLayer!.push(arguments) }
   w.gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" })
   w.gtag("consent", "update", { analytics_storage: "granted" })
+  w.gtag("set", { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: CONSENT_AGE })
   w.gtag("js", new Date())
-  w.gtag("config", GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: CONSENT_AGE })
   const script = document.createElement("script")
   script.id = "tamir-google-tag"
   script.async = true
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${GA_ID}`
   document.head.appendChild(script)
   return true
 }
 
 export function stopAnalytics() {
+  // A subdomain must not expire production cookies scoped to the parent domain.
+  if (!isAnalyticsHost()) return
   const w = window as AnalyticsWindow
   w[`ga-disable-${GA_ID}`] = true
   document.getElementById("tamir-google-tag")?.remove()

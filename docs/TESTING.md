@@ -118,7 +118,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | catalog-ui.test.mjs ⚠ | unit | API-клиент (подготовленные ответы) | Фильтры, аргументы URL, свотчи цветов; живые товары/цены — нет |
 | checkout-fields.test.mjs | unit | — | Нормализация checkout/profile-полей |
 | commerce.test.mjs | unit | — | Цены, product-mapper, схема, варианты, поля |
-| cookie-consent.test.mjs | unit | — | Состояния согласия на cookie |
+| cookie-consent.test.mjs | unit + компонент | Модель браузера, без запросов к Google | Согласие и отзыв, один загрузчик GA4, запрет рекламы и изоляция стенда от боевого потока и cookie |
 | customer-cart.test.mjs | unit + компонент (harness) | `cart-client` подменён, `CartProvider` через harness | Аккаунтная корзина: вход/выход/повторный вход возвращают сохранённые позиции без хранения приватного ID корзины; cleared только успешно claimed guest-указатель (неудачный возврат не создаёт пустую замену); при выходе аккаунт скрывается сразу, поздние ответы после смены аккаунта отбрасываются |
 | dialog-backdrop.test.mjs | unit | DOM (фейковый `getBoundingClientRect`) | Закрытие необязательных диалогов кликом по подложке; контент/drag/клавиатура/правая кнопка — не закрывают |
 | english-routing.test.mjs | unit | Сервер (только чистые URL) | Канонический вид `/en`/`rs`-ссылок |
@@ -143,7 +143,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | reorder-import.test.mjs | unit | API | Переупорядочивание импорта, native option values |
 | review-collapse.test.mjs | unit | — | UI-складывание списка отзывов |
 | review-regressions.test.mjs | unit | API | Регрессии: review-query, модерация, список, телефон, schema |
-| security-headers.test.mjs ⚠ | unit | `next.config.ts` (`headers()` без живого сервера) | Полный набор security-заголовков прод-ответов, CSP ровно по фактически загружаемым origin, `unsafe-eval` только в dev, HSTS не отдаётся в development, `poweredByHeader: false`; фактически отдаваемый HTML — вне теста (это закрывает `verify-localized-routes.mjs`) |
+| security-headers.test.mjs ⚠ | unit | `next.config.ts` (`headers()` без живого сервера) | Полный набор security-заголовков прод-ответов, CSP для скриптов и приёмников GA4, включая региональные адреса, `unsafe-eval` только в dev, HSTS не отдаётся в development, `poweredByHeader: false`; фактически отдаваемый HTML — вне теста (это закрывает `verify-localized-routes.mjs`) |
 | seo.test.mjs ⚠ | unit | Данные-фикстуры (audit: без живого HTTP) | Sitemap, robots, canonical, metadata; фактически отдаваемый HTML — нет |
 | shipping-method-name.test.mjs | unit | — | Названия служб доставки в языке витрины (sr↔en в обе стороны), кастомные имена сохраняются, пустые значения → дефолт |
 | stable-updates.test.mjs | компонент (harness) | API товаров, роутер, локализованный провайдер | Стабильные обновления: удаление из wishlist/корзины без перезагрузки каталога, догрузка только новых товаров, отброс поздних ответов при смене аккаунта/локали |
