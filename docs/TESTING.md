@@ -95,13 +95,14 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 
 Слой: `unit` — чистые функции/модули; `handler` — обработчик маршрута без сетевого HTTP (фейковые `req/res` либо `NextResponse`); `component` — логика UI на harness; `db-integration` — реальная PostgreSQL; `http-integration` — реальный HTTP в процессе; `scenario` — скриптовый сценарий на одноразовой базе. Имя с ⚠ не означает сетевой/реальный слой — смотри колонку границ.
 
-### Frontend (`frontend/tests/`, 51 files)
+### Frontend (`frontend/tests/`, 52 files)
 
 Среда: `node --test` + TypeScript loader (`test-support/register.mjs`); браузер, dev/live-сервер и реальная Medusa не участвуют.
 
 | Файл | Слой | Границы (изолировано) | Что доказывает |
 |---|---|---|---|
 | account-recovery.test.mjs | unit | Medusa API, почта | Логика восстановления пароля (запросы, коды) |
+| admin-panel-link.test.mjs | компонент + handler | Проверка доступа и сессия подменены | Показ ссылки Medusa после подтверждения прав и переход в нужное окружение |
 | admin-option-translations.test.mjs | handler | Сеть, БД (через `next/server`) | Перевод опций в admin-маршруте |
 | banner-admin.test.mjs | handler | admin API, БД (harness) | Баннеры в админке: превью несохранённой формы без публикации, Save Draft, публикация только с подтверждением |
 | banner-carousel.test.mjs | unit + компонент (harness) | таймеры, pointer/touch-события | Герой-карусель: неизменяемость общего источника превью, цикличность ротации, пауза (hover/focus/скрытая вкладка/reduced motion/autoplay off), свайп, индикаторы, превью одного неактивного черновика |
@@ -125,6 +126,8 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | locale-scroll.test.mjs | unit | `document`, `sessionStorage`, scroll | Позиция скролла при смене локали: ожидание layout, очистка эффекта, отсутствие прыжка на чужих страницах и при истёкшем сторадже |
 | localized-cart.test.mjs | unit | API | Локализованные URL корзины |
 | order-history.test.mjs | unit | API | Маппинг истории заказов |
+| password-reset-captcha.test.mjs | handler | Проверка CAPTCHA и отправка кода подменены | Отказ CAPTCHA блокирует отправку кода восстановления, разрешённый QA-запрос проходит отдельно |
+| product-feed.test.mjs | handler | Подменён запрос к Medusa | Публичный XML не зависит от локали и cookie. При сбое, редиректе или неполном файле ответ 503 скрывает ошибку источника |
 | product-attributes.test.mjs | unit | — | Атрибуты + next-intl на реальных en/sr-сообщениях |
 | product-card-colors.test.mjs | unit | — | Цвета карточки и фильтрация |
 | product-gallery-swipe.test.mjs | component | React harness, providers, image rendering | Свайпы основной и увеличенной фотографии в SR/EN, границы списка, tap/keyboard, вертикальные и отменённые жесты, multi-touch, смена варианта |
@@ -151,7 +154,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | variant-stock.test.mjs | unit (хук, harness) | `cart-client.getVariantStock` подменён, таймеры | Хук остатков варианта: поздние (stale) ответы отбрасываются, обновление по фокусу окна, при сбое запроса остатки не выдумываются (не подставляется ноль) |
 | wishlist.test.mjs | unit + компонент (harness) | Medusa wishlist API | Состояние wishlists: одна загрузка и синхронизация подписчиков, защита от двойного клика, сохранность сердечка при сбое сохранения, гость → существующий login и один сохран после входа |
 
-### Backend Unit (`backend/tests/*.test.cjs`, 19 files)
+### Backend Unit (`backend/tests/*.test.cjs`, 24 files)
 
 Среда: `node --test` + ts-node; PostgreSQL не требуется (мок SMTP/Google/`fetch` там, где указано).
 
@@ -159,6 +162,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 |---|---|---|---|
 | admin-decimals.test.cjs | unit | — (проверка сборки патчей через esbuild) | Десятичные в админке: валидация, pinned-патчи дашборда |
 | auth-secrets.test.cjs | unit | — | Отказ weak/template-секретов; Secure-cookie в production |
+| captcha-qa-bypass.test.cjs | unit | Переменные окружения и запрос | Для тестового режима нужны разрешённый хост и корректная метка. На проде режим запрещён |
 | catalog-http.test.cjs ⚠ | handler | Фейковые `req/res`, container/graph (audit p.46) | Реальный Medusa-middleware и правила маршрута: скоуп канала, сортировка, счётчики; сетевого HTTP нет |
 | catalog.test.cjs | unit | — | Утилиты каталога: фасеты, связи «размер+цвет+цена», поиск с диакритикой |
 | customer-cart.test.cjs | unit | `@medusajs/core-flows` подменён (`Module._load`), query/PG scope фейковый | Возврат последней незавершённой аккаунтной корзины без правки количеств; только зарегистрированный сервером аутентифицированный клиент, отказ на инъекцию владельца; claim только незавершённой guest-корзины того же рынка/канала; при аккаунтной корзине гость остаётся отдельным, при сбое хранилища — fail closed; родные чтение/мутация/завершение/transfer отвергают анонимных и чужих владельцев; серверный claim нельзя украсть даже при подмене customer-данных; encoded ID проверяются по владельцу, совпадающий guest email — не приватный claim |
@@ -167,6 +171,10 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | homepage-banners.test.cjs | unit + handler | фейковые `req/res` с подменным `query`/scope, upload без FS | Валидация баннеров: обязательные оба языка, картинка и парный CTA, границы настроек; URL-гарды (script/data/protocol-relative/credentials/управляющие символы); immutability перестановки; upload — подпись, заявленный MIME, base64, размер, отказ SVG; права администратора; public handler — только активные опубликованные данные, ETag-перевалидация без утечки черновиков |
 | option-autotranslate.test.cjs | handler | Google Translate (заменён `fetch`), req/res | Preview до оплаты, отказ чужим option ID, пакетный перевод |
 | order-email.test.cjs | unit (subscriber) | `nodemailer.createTransport` заменён, env SMTP | Письмо-квитанция заказа: номер, варианты, количества и итог со скидками в major единицах; гостям — одна отправка; сбой SMTP — retryable ошибка без секретов |
+| password-guard.test.cjs | unit | Тестовые запросы | Условия включения защиты стенда и доступ к маршрутам |
+| product-feed.test.cjs | unit | Фикстуры каталога и независимый XML-парсер Python | Идентификаторы вариантов, экранирование, акции, цены и наличие в RSS |
+| rozetka-sku.test.cjs | unit | Локальные строки URL | Извлечение артикула из адреса предложения |
+| session-redis.test.cjs | unit | События клиента Redis | Однократная запись о сбое и запись о восстановлении соединения |
 | product-delivery.test.cjs | handler | фейковые `req/res`, `query`/graph подменён | Доставка на карточке: неизвестная/несовпадающая опция ≠ «бесплатно», pickup и отключённые провайдеры, невалидные/неопубликованные/вне канала товары, отсутствие профиля доставки |
 | registration-email.test.cjs ⚠ | unit | `nodemailer.createTransport` заменён (audit p.48) | Требования SMTP-конфига, двуязычное письмо welcome, retry subscriber; реальный SMTP — нет |
 | rozetka-admin.test.cjs ⚠ | unit/orchestration | Medusa-workflow, внешний `fetch` (audit p.47) | XML-парсер, валидация импорта, workflow-оркестрация; реально сохранённых товаров — нет |
@@ -177,7 +185,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | subscriber-tracker.test.cjs | unit (тестовый helper) | таймеры/`setImmediate` | Observer подписчиков ждёт реальную асинхронную работу перед cleanup; падение подписчика фиксируется и пробрасывается |
 | wishlist.test.cjs | handler | фейковые `req/res`, `query`/graph подменён | Wishlist API: auth-скоуп по `actor_id`, запрет инъекции `customer_id` в теле, private-заголовки кэша, валидация `product_id`, безопасная (без деталей) ошибка при сбое БД |
 
-### Backend db-integration (`backend/tests/*.integration.cjs`, 12 files)
+### Backend db-integration (`backend/tests/*.integration.cjs`, 13 files)
 
 Все требуют отдельную PostgreSQL (`TEST_REVIEWS_DB_URL`). Имя `integration` = реальный SQL, а не реальный HTTP.
 
@@ -190,6 +198,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | homepage-banners.integration.cjs | db-integration | HTTP | SQL-черновики баннеров, атомарная публикация (в т.ч. конкурентная), публикация одного баннера и settings/order не публикуют чужие черновики, деактивация, delete/rollback и возврат удалённого опубликованного баннера |
 | login-rate-limit.integration.cjs ⚠ | db-integration + middleware | Фейковые HTTP req/res/logger (audit p.50) | Троттлинг login по email+IP, XFF за nginx; живого Nginx/HTTP — нет |
 | password-reset.integration.cjs | db-integration | Отправка письма симулирована | Коды сброса: срок, lockout, повторный запрос, конкурентные подтверждения |
+| product-feed.integration.cjs | db-integration | PostgreSQL, внешние проверки подменены | Создание и восстановление версий, очередь, пауза, конкурентная запись, журнал и выдача последнего успешного XML |
 | product-urls.integration.cjs | db-integration | HTTP | Уникальные EN-URL при импорте, алиасы, redirect-маршрут |
 | registration-code.integration.cjs ⚠ | db-integration | Обратный вызов письма симулирован (audit p.49) | OTP: хеш при хранении, срок, 5 попыток, конкурентные confirm |
 | reviews.integration.cjs | db-integration + handler | Turnstile через подменный `global.fetch` (audit p.51) | Полный отзывный lifecycle на реальной схеме; живого Turnstile — нет |
@@ -207,6 +216,9 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | backend/integration-tests/http/guest-cart-email.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP, гостевая корзина | Очистка ранее введённого guest email и связи с клиентом: не восстанавливается при следующем обновлении |
 | backend/integration-tests/http/homepage-banners.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP admin-маршрутов, изолированная БД | Баннеры по HTTP: требуется admin-разрешение, черновики изолированы, публикация только явной revision |
 | backend/integration-tests/http/order-email.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP, SMTP не задействован (проекции) | Проекция письма-квитанции совпадает с родными HTTP-данными заказа: количества и итог по нескольким позициям |
+| backend/integration-tests/http/customer-staff-link.spec.ts | http-integration | Medusa и тестовая БД | Привязка покупателя к сотруднику, назначение прав, отзыв и история |
+| backend/integration-tests/http/order-telegram.spec.ts | http-integration | Telegram подменён | Однократная обработка заказа с витрины, исключение ручного заказа и повтор после отказа |
+| backend/integration-tests/http/product-feed.spec.ts | http-integration | Medusa и тестовая БД, внешние проверки подменены | Шесть вариантов и цены корзины Сербии, исключение черновика и другого канала |
 | backend/integration-tests/http/product-delivery.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP с настроенными ценами/правилами | Доставка на карточке по HTTP: отражает изменение настроенной цены, цены региона, правила магазина и видимость товара |
 | backend/integration-tests/http/tamir-chat.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP чата; Telegram/Google подменены | Чат по HTTP: аккаунты и claimed гости изолированы, admin-секреты не раскрываются |
 | backend/integration-tests/http/wishlist.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP wishlist-маршрутов | Wishlist по HTTP: auth, идемпотентность, изоляция аккаунтов, удаление устаревших товаров |
@@ -214,8 +226,8 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | frontend/test-support/verify-localized-routes.mjs | http-integration (собранный `next start` на 127.0.0.1:3137) + статическая фаза по дереву маршрутов | Реальный production-сбор Next; статическая фаза сервера не требует | Парность `/rs`/`/en` и headers на реальном сервере; до подъёма сервера сверяет симметрию дерева `en/*` ↔ корневых маршрутов (асимметрия падает без сборки/сервера); уже в CI |
 | test-support/verify-perimeter-bind.mjs | статический CI-guard (файлы только читаются, процессы не поднимаются) | тексты `backend/scripts/start-server.mjs` и `frontend/package.json` | Прод-старт биндится только на loopback: `-H` + дефолт `127.0.0.1` у Medusa, `next start -H 127.0.0.1` у витрины, хардкод `0.0.0.0` запрещён (контрольный аудит HIGH-1); в CI |
 
-Каталог выше включает все 9 `backend/integration-tests/http/*.spec.ts` и `backend/tests/tamir-chat.integration.cjs`. Дополнительный не-тестовый guard:
-`scripts/check-chat-origin.mjs` — smoke-проверка живого BFF при активации релиза (описание в `TAMIR-CHAT.md`).
+Каталог включает все 13 файлов `backend/integration-tests/http/*.spec.ts`. При активации релиза
+`scripts/check-chat-origin.mjs` дополнительно проверяет доступность BFF чата (см. [TAMIR Chat](TAMIR-CHAT.md)).
 
 ### Markings and the Hardening Plan
 
@@ -243,6 +255,22 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 - Для изменений checkout/auth отдельно проверяйте профиль, CAPTCHA/email и доставку. Автотест с fixture не доказывает реальную доставку письма или оплату.
 
 Создание реальных аккаунтов, отправка писем и оформление заказов не являются побочным действием обычного smoke test: используйте согласованные тестовые данные и среду. Датированные исторические проверки интерфейса находятся в RESPONSIVE-V2/FRONTEND-REDESIGN и не означают повторную проверку на каждой версии.
+
+### Общая шапка и товарный фид
+
+Из `frontend/` запустите обе локальные проверки одной командой
+
+```bash
+node --import ./test-support/register.mjs --test tests/store-header.test.mjs tests/product-feed.test.mjs
+```
+
+- [Общая шапка TB-75](SUPPORT-CONTACTS.md). Компонентный тест проверяет тексты и ссылки.
+  [E2E-40](https://github.com/Ascaronus/Tamir-QA-Automation/blob/main/tests/e2e/test_header_contacts.py)
+  проверяет страницы, загрузку значков и координаты до и после входа в Chromium.
+- [Товарный фид](PRODUCT-FEEDS.md#проверки). Локальные тесты охватывают источник данных,
+  публикацию и обработку ошибок. [Набор QA для стенда](https://github.com/Ascaronus/Tamir-QA-Automation/pull/59)
+  сопоставляет XML с карточкой и корзиной. Команды управления в E2E-43 перехватываются браузером,
+  поэтому результат этого сценария не подтверждает реальную смену версии в PostgreSQL.
 
 ## Header authentication / login modal
 
