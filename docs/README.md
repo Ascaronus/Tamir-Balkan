@@ -1,6 +1,6 @@
 # TAMIR Documentation
 
-Актуализировано по коду на **16 ноября 2026**. Начните с [README](../README.md).
+Начните с [README](../README.md).
 
 ## Running and Operations
 
@@ -44,7 +44,7 @@
 - [Стоимость доставки в карточке товара](PRODUCT-DELIVERY.md).
 - [SMTP и письма](EMAIL.md).
 - [Условия, конфиденциальность и cookies](LEGAL-AND-COOKIES.md).
-- [Контакты поддержки: чек-лист перед публикацией](SUPPORT-CONTACTS.md).
+- [Контакты в общей шапке (TB-75) — телефон, мессенджеры, адаптивность и проверка](SUPPORT-CONTACTS.md).
 
 ## SEO and Interface
 

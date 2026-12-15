@@ -24,12 +24,13 @@ npm run dev
 
 ## Project Extensions
 
+- [Товарные фиды](../docs/PRODUCT-FEEDS.md) — отчёт Medusa, фоновая генерация RSS и публикация последней успешной версии для витрины.
 - [API](src/api/README.md): каталог, отзывы, регистрация/восстановление, админский импорт, переводы и адреса.
 - [Админка](src/admin/README.md): Rozetka, модерация, переводы опций, статус перевода, английский адрес товара.
 - [Скрипты](src/scripts/README.md): подготовка схемы/локалей, импорт, нормализация, диагностика SMTP.
 - [Subscribers](src/subscribers/README.md): welcome email и синхронизация URL после изменений.
 - `src/utils/` и `src/shared/`: валидация, импорт, SEO/переводы, дробные значения, email/CAPTCHA.
-- `tests/`: основной набор регрессий Node; [integration-tests/http](integration-tests/http/README.md): отдельный Jest health-тест.
+- `tests/`: основной набор регрессий Node; [integration-tests/http](integration-tests/http/README.md): HTTP-сценарии Medusa на Jest, включая фид и корзину.
 
 `medusa-config.ts` подключает стандартные translation/file/fulfillment modules. Фото по умолчанию обслуживает local file provider с публичным адресом `MEDUSA_PUBLIC_BACKEND_URL`; если переменная не задана, в production используется `https://api.tamir.rs/static`. Translation feature включена. Исправления Dashboard применяются Vite-преобразованием при сборке, а не ручным изменением `node_modules`.
 
