@@ -1,11 +1,12 @@
 # TAMIR Admin Extensions
 
-Сверено с кодом 5 декабря 2026. Medusa Dashboard 2.13.6 собирается вместе с backend; рабочий адрес — `/app`.
+Medusa Dashboard 2.13.6 собирается вместе с backend; рабочий адрес — `/app`.
 
 ## Pages
 
 | Код | URL | Назначение |
 | --- | --- | --- |
+| `routes/product-feeds/page.tsx` | `/app/product-feeds` | [Товарные фиды](../../../docs/PRODUCT-FEEDS.md). Отчёт и скачивание XML доступны обоим типам администраторов. Настройки, обновление и откат доступны штатному администратору. |
 | `routes/rozetka/page.tsx` | `/app/rozetka` | XML URL/файл, предпросмотр и выбор товаров, редактор, импорт и сохранение URL источника |
 | `routes/homepage-banners/page.tsx` | `/app/homepage-banners` | Баннеры: native Medusa UI, редактор в боковой панели, SR/EN, preview, отдельные сохранение и публикация ([инструкция](../../../docs/HOMEPAGE-BANNERS.md)) |
 | `routes/reviews/page.tsx` | `/app/reviews` | Модерация отзывов; сервер допускает только настроенного в коде модератора |

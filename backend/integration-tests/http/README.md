@@ -1,13 +1,23 @@
 # HTTP Integration Tests
 
-Проверено 2026-10-11. Каталог сейчас содержит `health.spec.ts`: он использует `medusaIntegrationTestRunner` из `@medusajs/test-utils`, поднимает приложение и проверяет, что GET `/health` отвечает 200. Это Jest-тест, отдельный от наборов Node-тестов в `backend/tests/`.
+Jest запускает сценарии Medusa из `*.spec.ts` через `npm run test:integration:http`.
+В набор входят проверка `/health`, работа с каталогом и корзиной, права доступа, заказы и
+[товарный фид](../../../docs/PRODUCT-FEEDS.md). Полный перечень — в [каталоге тестов](../../../docs/TESTING.md#backend-http-integration-and-scenarios).
 
-Из каталога `backend/` при установленных зависимостях и отдельной тестовой базе и конфигурации:
+Запускайте из `backend/` с установленными зависимостями и изолированной тестовой PostgreSQL.
+Перед запуском проверьте [ограничения на подключения](../../../docs/TESTING-RULES.md).
 
 ```bash
+# Один сценарий фида и гостевой корзины
+npm run test:integration:http -- --runTestsByPath integration-tests/http/product-feed.spec.ts
+
+# Весь HTTP-набор
 npm run test:integration:http
 ```
 
-Скрипт пакета задаёт `TEST_TYPE=integration:http`; эти файлы отбирает `jest.config.js`. Не направляйте интеграционную конфигурацию на production-данные. Успешный health-тест не проверяет импорт, отправку писем, оформление заказа и остальные бизнес-правила.
+`product-feed.spec.ts` сверяет шесть вариантов с ценами в корзине и проверяет исключение
+черновиков и другого канала продаж. Проверки внешних страниц и фото используют фикстуры.
+Доступность опубликованного XML и выбор варианта в браузере проверяет [QA на стенде](https://github.com/Ascaronus/Tamir-QA-Automation/pull/59).
 
-Основной GitHub CI выполняет явные проверки frontend и регрессии `backend/tests/*.cjs` плюс сборки, и не заменяет ими этот единственный health-тест. См. [TESTING.md](../../../docs/TESTING.md) и [verify.yml](../../../.github/workflows/verify.yml).
+Скрипт задаёт `TEST_TYPE=integration:http`. Файлы отбирает [jest.config.js](../../jest.config.js).
+[Verify](../../../.github/workflows/verify.yml) запускает этот набор отдельно от Node-тестов в `backend/tests/`.

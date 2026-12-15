@@ -1,6 +1,12 @@
 # TAMIR Custom API
 
-Сверено с кодом 11 октября 2026. Методы экспортируются из `route.ts`, общие правила — в `middlewares.ts`. Ниже перечислены расширения проекта; штатные commerce/auth endpoints Medusa также используются.
+Методы экспортируются из `route.ts`, общие правила — в `middlewares.ts`. Ниже перечислены расширения проекта; штатные commerce/auth endpoints Medusa также используются.
+
+## Публичный фид Сербии
+
+`GET /feeds/products-rs` возвращает последнюю опубликованную версию RSS без ключа Store API.
+Если версия недоступна, ответ содержит HTTP 503 и `Retry-After: 30`. Для подключения внешнего
+источника используйте [адрес витрины](../../../docs/PRODUCT-FEEDS.md) с расширением `.xml`.
 
 ## Store API
 
@@ -27,6 +33,8 @@
 
 | Метод и путь | Назначение |
 | --- | --- |
+| GET `/admin/product-feeds` | Отчёт и история версий. Для назначенного администратора `write: false`, список каналов пуст. |
+| POST `/admin/product-feeds` | Штатный администратор передаёт текущую `revision` и команду `action` (`validate`, `refresh`, `pause`, `resume`, `settings`, `restore`). При конфликте заново прочитайте отчёт и проверьте изменения. |
 | GET/POST `/admin/rozetka` | Предпросмотр исходного/заданного URL или XML; без записи товаров |
 | GET/POST `/admin/rozetka/settings` | Общий сохранённый URL источника в metadata магазина |
 | POST `/admin/rozetka/translate` | Перевод подготовленного текста через серверный Google key |
