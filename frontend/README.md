@@ -27,7 +27,7 @@ npm start
 - `src/lib/store/`: API каталога, категории, товары, регион и ограничения количества.
 - `src/components/i18n/LocalizedLink.tsx`, `useLocalizedRouter.ts`: локализованная навигация. Не подменять обычным Link/router без учёта языка.
 - `src/app/feeds/products-rs.xml/route.ts` публикует [сербский фид](../docs/PRODUCT-FEEDS.md) по адресу `/feeds/products-rs.xml` вне локалей SR/EN. Источник XML — Medusa.
-- `src/components/store/StoreShell.tsx` объединяет шапку `ShopHeader`, основное содержимое и футер `StoreFooter`. [Контакты в шапке](../docs/SUPPORT-CONTACTS.md) общие для всех страниц витрины. При добавлении страницы используйте `StoreShell` без вложенного `<main>`.
+- `src/components/store/StoreShell.tsx` объединяет шапку `ShopHeader`, основное содержимое и футер `StoreFooter`. [Контакты в шапке](../docs/SUPPORT-CONTACTS.md) общие для всех страниц витрины. Кнопка мобильного меню остаётся отключённой, пока React не подключит диалог каталога. При добавлении страницы используйте `StoreShell` без вложенного `<main>`.
 - `src/components/product/`, `cart/`, `auth/`, `checkout/`, `reviews/`: покупательские сценарии.
 - `src/app/sitemap.ts`, `robots.ts`, `src/lib/seo/`: SEO и структурированные данные.
 - `tests/`, `test-support/`: автоматические проверки и smoke-проверка production-маршрутов.
