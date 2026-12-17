@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createTranslator } from '../src/lib/i18n/translator.ts'
-import { load } from '../test-support/component-harness.mjs'
+import { find, hooks, load } from '../test-support/component-harness.mjs'
 
 function collect(node, matches, found = []) {
   if (Array.isArray(node)) {
@@ -14,6 +14,22 @@ function collect(node, matches, found = []) {
   return found
 }
 
+function loadHeader(messages, usePathname) {
+  return load('frontend/src/components/store/ShopHeader.tsx', {
+    'next/navigation': { usePathname },
+    'next/image': { default: 'img' },
+    '@/components/i18n/LocaleProvider': { useTranslations: () => createTranslator(messages) },
+    '@/components/i18n/LocalizedLink': { default: 'Link' },
+    '@/components/i18n/LanguageSwitcher': { LanguageSwitcher: 'LanguageSwitcher' },
+    '@/components/auth/AdminPanelLink': { AdminPanelLink: 'AdminPanelLink' },
+    '@/components/auth/HeaderAccount': { HeaderAccount: 'HeaderAccount' },
+    '@/components/cart/CartPreview': { CartPreview: 'CartPreview' },
+    '@/components/wishlist/WishlistLink': { WishlistLink: 'WishlistLink' },
+    './CategoryNavigation': { CategoryNavigation: 'CategoryNavigation' },
+    './DesignIcon': { DesignIcon: 'DesignIcon' },
+  })
+}
+
 for (const [locale, label, routes] of [
   ['sr', 'Kontaktirajte nas', ['/rs', '/rs/catalog/kape', '/rs/products/kapa', '/rs/korpa', '/rs/nalog', '/privacy']],
   ['en', 'Contact us', ['/en', '/en/catalog/hats', '/en/products/hat', '/en/checkout', '/en/account', '/en/terms']],
@@ -21,19 +37,7 @@ for (const [locale, label, routes] of [
   test(`TB-75: ${locale} header keeps the same contact links on internal routes`, () => {
     const messages = JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'))
     let pathname
-    const { ShopHeader } = load('frontend/src/components/store/ShopHeader.tsx', {
-      'next/navigation': { usePathname: () => pathname },
-      'next/image': { default: 'img' },
-      '@/components/i18n/LocaleProvider': { useTranslations: () => createTranslator(messages) },
-      '@/components/i18n/LocalizedLink': { default: 'Link' },
-      '@/components/i18n/LanguageSwitcher': { LanguageSwitcher: 'LanguageSwitcher' },
-      '@/components/auth/AdminPanelLink': { AdminPanelLink: 'AdminPanelLink' },
-      '@/components/auth/HeaderAccount': { HeaderAccount: 'HeaderAccount' },
-      '@/components/cart/CartPreview': { CartPreview: 'CartPreview' },
-      '@/components/wishlist/WishlistLink': { WishlistLink: 'WishlistLink' },
-      './CategoryNavigation': { CategoryNavigation: 'CategoryNavigation' },
-      './DesignIcon': { DesignIcon: 'DesignIcon' },
-    })
+    const { ShopHeader } = loadHeader(messages, () => pathname)
     for (pathname of routes) {
       const header = ShopHeader({ onOpenCatalog() {} })
       const blocks = collect(header, node => node.props.className === 'header-contacts')
@@ -47,3 +51,39 @@ for (const [locale, label, routes] of [
     }
   })
 }
+
+test('Mobile catalog accepts the first click only once the dialog is attached', () => {
+  const messages = JSON.parse(readFileSync(new URL('../src/messages/sr.json', import.meta.url), 'utf8'))
+  const { ShopHeader } = loadHeader(messages, () => '/rs')
+  const { react, render } = hooks()
+  const { StoreShell } = load('frontend/src/components/store/StoreShell.tsx', {
+    react,
+    '@/lib/dialog-backdrop': {},
+    '@/components/i18n/LanguagePaths': { LanguagePaths: { Provider: 'Provider' } },
+    '@/components/i18n/LocaleProvider': { useTranslations: () => createTranslator(messages) },
+    './ShopHeader': { ShopHeader },
+    './StoreFooter': { StoreFooter: 'StoreFooter' },
+    './CategoryNavigation': { CategoryProvider: 'CategoryProvider', CategoryNavigation: 'CategoryNavigation' },
+    './DesignIcon': { DesignIcon: 'DesignIcon' },
+  })
+  function view() {
+    const tree = render(() => StoreShell({ children: null }))
+    const header = ShopHeader(find(tree, node => node.type === ShopHeader).props)
+    const button = find(header, node => node.props['aria-controls'] === 'store-sidebar')
+    return { button: button.props, dialog: find(tree, node => node.type === 'dialog').props }
+  }
+  const initial = view()
+  assert.equal(initial.button.disabled, true)
+  assert.equal(initial.button['aria-expanded'], false)
+  let opens = 0
+  initial.dialog.ref({ showModal() { opens++ } })
+  const ready = view()
+  assert.equal(ready.button.disabled, false)
+  ready.button.onClick()
+  assert.equal(opens, 1)
+  assert.equal(view().button['aria-expanded'], true)
+  view().dialog.onClose({ currentTarget: { open: false } })
+  assert.equal(view().button['aria-expanded'], false)
+  view().dialog.ref(null)
+  assert.equal(view().button.disabled, true)
+})
