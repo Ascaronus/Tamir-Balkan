@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load, hooks, find } from '../test-support/component-harness.mjs'
 
-function browser(initial='') {
+function browser(initial='', navigator={userAgent:'Desktop', platform:'Win32', maxTouchPoints:0}) {
  const jar=new Map(initial.split(';').filter(Boolean).map(x=>x.trim().split('=')))
  const scripts=new Map(), events=new Map(), writes=[]
  let reloads=0
@@ -16,7 +16,7 @@ function browser(initial='') {
   head:{appendChild:s=>scripts.set(s.id,s)},
   addEventListener(){},removeEventListener(){},visibilityState:'visible',activeElement:null,
  }
- const window={location,addEventListener:(k,v)=>events.set(k,v),removeEventListener(){},setInterval(){return 1},clearInterval(){}}
+ const window={navigator,location,addEventListener:(k,v)=>events.set(k,v),removeEventListener(){},setInterval(){return 1},clearInterval(){}}
  const globals={window,document,location,localStorage:{setItem(){}},requestAnimationFrame:fn=>fn()}
  const consent=load('frontend/src/lib/privacy/consent.ts',{},globals)
  return {consent,document,window,scripts,writes,events,globals,get reloads(){return reloads}}
@@ -51,6 +51,44 @@ test('acceptance loads exactly one tag, with advertising disabled',()=>{
  assert.equal(tag.async,true)
  assert.equal(b.window['ga-disable-G-0L34ZN3ZB6'],false)
 })
+for (const [device, navigator, container, stream] of [
+ ['iPhone', { userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }, 'GTM-TQ48SHDF', 'G-ET9XYJ90MD'],
+ ['iPad', { userAgent:'Mozilla/5.0 (iPad; CPU OS 17_1 like Mac OS X)' }, 'GTM-TQ48SHDF', 'G-ET9XYJ90MD'],
+ ['iPadOS desktop mode', { userAgent:'Mozilla/5.0 (Macintosh)', platform:'MacIntel', maxTouchPoints:5 }, 'GTM-TQ48SHDF', 'G-ET9XYJ90MD'],
+ ['Android', { userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 8)' }, 'GTM-MW8MG2BN', 'G-B5KJYTSSCQ'],
+ ['Mac', { userAgent:'Mozilla/5.0 (Macintosh)', platform:'MacIntel', maxTouchPoints:0 }, null, null],
+ ['Windows touch', { userAgent:'Mozilla/5.0 (Windows NT 10.0)', platform:'Win32', maxTouchPoints:10 }, null, null],
+]) {
+ test(device + ' enables the main stream and only the matching mobile destination', () => {
+  const b=browser('', navigator)
+  assert.equal(b.consent.startAnalytics(),false)
+  assert.equal(b.scripts.size,0)
+  b.consent.saveConsent('accepted')
+  b.globals.location.hostname='test.tamir.rs'
+  assert.equal(b.consent.startAnalytics(),false)
+  assert.equal(b.scripts.size,0)
+  b.globals.location.hostname='www.tamir.rs'
+  const injected=[]
+  const append=b.document.head.appendChild
+  b.document.head.appendChild=script=>{
+   assert.equal(b.window['ga-disable-G-ET9XYJ90MD'],stream!=='G-ET9XYJ90MD')
+   assert.equal(b.window['ga-disable-G-B5KJYTSSCQ'],stream!=='G-B5KJYTSSCQ')
+   assert.equal(script.async,true)
+   injected.push(new URL(script.src).searchParams.get('id'))
+   append(script)
+  }
+  b.consent.startAnalytics()
+  b.consent.startAnalytics()
+  assert.deepEqual(injected,container ? ['G-0L34ZN3ZB6',container] : ['G-0L34ZN3ZB6'])
+  assert.equal(b.window.dataLayer.filter(item=>item[0]==='js').length,1)
+  assert.equal(b.window.dataLayer.filter(item=>item.event==='gtm.js').length,container ? 1 : 0)
+  b.consent.saveConsent('rejected')
+  b.consent.stopAnalytics()
+  assert.equal(b.scripts.size,0)
+  for (const id of ['G-0L34ZN3ZB6','G-ET9XYJ90MD','G-B5KJYTSSCQ']) assert.equal(b.window['ga-disable-'+id],true)
+  assert.equal(b.consent.startAnalytics(),false)
+ })
+}
 test('saved consent enables the stream on both public hosts',()=>{
  for(const host of ['tamir.rs','www.tamir.rs']) {
   const b=browser('tamir_consent_v1=accepted')
