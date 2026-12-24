@@ -1,6 +1,12 @@
 # Sitemap, Robots and Google Search Console
 
-Актуально на 19 ноября 2026. Публичные файлы: [robots.txt](https://tamir.rs/robots.txt) и [sitemap.xml](https://tamir.rs/sitemap.xml). Источники реализации — `frontend/src/app/robots.ts`, `sitemap.ts`, общий SEO-код витрины `frontend/src/lib/seo.ts` и `backend/src/api/middlewares.ts`.
+## Current verification
+
+После [изменений метаданных](PRODUCT-SEO.md#editorial-metadata) проверьте опубликованный HTML для /rs, /en, категории и двух похожих товаров на обоих языках. Сравните title, description, H1, canonical и взаимные sr/en. Убедитесь, что Product.name совпадает с H1, а последний item в BreadcrumbList ведёт на чистый адрес товара. В 404 не должно быть одновременных index и noindex. Отдельно проверьте noindex тестового домена.
+
+В инспекторе URL сравните заявленный и выбранный Google canonical и дату последнего обхода. Для оценки результата сравнивайте одинаковые периоды по стране, устройству и URL с учётом сезона. [Таблица предложений](seo/SEO_METADATA.csv) фиксирует исходную проверку. Текущие данные сайта могут отличаться при изменении ассортимента. [Запросы](seo/SEO_KEYWORDS.csv) остаются гипотезами до сверки с фактическими показами.
+
+Публичные файлы: [robots.txt](https://tamir.rs/robots.txt) и [sitemap.xml](https://tamir.rs/sitemap.xml). Источники реализации — `frontend/src/app/robots.ts`, `sitemap.ts`, общий SEO-код витрины `frontend/src/lib/seo.ts` и `backend/src/api/middlewares.ts`.
 
 ## Check via the API on November 10, 2026
 

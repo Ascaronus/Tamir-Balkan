@@ -23,6 +23,8 @@
 
 ## 2. Where to Create a Test: Zones and Globs
 
+Сверяйтесь с [матрицей запуска](TESTING.md#current-ci-matrix). Отдельный Jest unit-набор в `backend/src/**/__tests__/*.unit.spec.ts` не попадает в CI через `test:cjs` или `test:integration:http`. При его изменении запустите `npm run test:unit` из backend и отразите результат отдельно.
+
 Тест попадает в CI только если лежит в одной из масок. Новый файл вне масок CI не увидит.
 
 | Зона (путь и маска) | Как запускается | Что это |

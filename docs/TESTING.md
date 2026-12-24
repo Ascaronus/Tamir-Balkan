@@ -3,7 +3,31 @@
 Команды запускаются из указанного каталога. CI-конфигурация — [verify.yml](../.github/workflows/verify.yml); это источник точного списка обязательных проверок. Матрица Node: 20.20.2 и 24.
 Обязательные правила написания и изменения тестов (в том числе для AI-агентов) — [TESTING-RULES.md](TESTING-RULES.md).
 
-## Baseline CI (State before the change modernize-existing-tests)
+## Current CI Matrix
+
+[Verify](../.github/workflows/verify.yml) выполняет две последовательные проверки на Node 20.20.2 и 24. Очередь verify-global общая. Состояние queued у второго задания ожидаемо. Предел времени для одного задания — 30 минут. Проверка PR обязательна и для документации. При push в main изменения только в docs/, openspec/ и Markdown исключены из автозапуска.
+
+| Область | Набор на 24 декабря 2026 | Запуск |
+| --- | --- | --- |
+| Витрина | 53 файла tests/*.test.mjs | В frontend выполнить `npm test` |
+| Собранная витрина | Локальные маршруты, заголовки, JSON-LD, 404 и Open Graph | После сборки в frontend выполнить `node test-support/verify-localized-routes.mjs` |
+| Backend без БД | 24 файла *.test.cjs | В backend выполнить `npm run test:cjs -- --no-db` |
+| SQL | 13 файлов *.integration.cjs | Изолированная база и `npm run test:cjs -- --db-only` |
+| HTTP | 13 файлов Jest | Изолированная база и `npm run test:integration:http` |
+| Импорт | tests/rozetka-native.ts | Выделенная БД импорта, см. порядок ниже |
+| Jest unit | [public-backend-origin.unit.spec.ts](../backend/src/utils/chat/__tests__/public-backend-origin.unit.spec.ts) | Отдельно в backend выполнить `npm run test:unit`. В verify.yml этот npm-скрипт не вызывается. |
+
+Количество файлов не равно количеству тестов. Перед SQL и HTTP обязательно сверить [ограничения](TESTING-RULES.md). Серверные проверки и браузерный E2E имеют разное покрытие.
+
+## SEO Regression
+
+1. На /rs и /en проверьте единственный H1 и разметку WebSite с publisher. В обеих локалях проверьте адрес Open Graph и canonical для cookies, privacy и terms.
+2. Для карточки с категорией и без неё сравните видимую цепочку с BreadcrumbList. Параметр v_id оставьте в ссылке на выбранный вариант, но исключите из canonical и последнего item. Проверьте [регрессию](../frontend/tests/english-routing.test.mjs).
+3. Измените входные данные только в фикстуре. После изменения названия или описания старый редакторский заголовок не должен применяться. Убедитесь, что карточка с незавершённым переводом EN закрыта от индексации.
+4. Проверьте неизвестный адрес. Ожидаются 404 и noindex без противоречащего index. На странице существующей пагинации должен быть номер страницы в title.
+5. Пройдите [проверку релиза](RELEASE-CHECKLIST.md) и сценарий [от корзины до уведомлений](CHECKOUT.md).
+
+## Historical CI Baseline
 
 Снято 2026-10-26 через `gh run list --workflow=verify.yml --limit 3` и GitHub API (`/actions/runs/{id}/jobs`). Все три последних прогона — `success`; длительность джоба `verify` от старта до завершения:
 
@@ -87,15 +111,16 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
    `npx medusa exec ./src/scripts/setup-reviews.ts` → `npx medusa exec ./tests/rozetka-native.ts`.
 4. `npm run test:cjs -- --db-only --junit-dir=reports` — SQL-интеграции против `review_test`.
 5. `npm run test:integration:http -- --json --outputFile=reports/jest-http.json` — Jest HTTP-суита.
-6. `actions/upload-artifact` — каталог `backend/reports/` (JUnit XML от `node --test` и JSON от Jest), `retention-days: 14`.
+6. `npm run build` в backend, включая prebuild и postbuild.
+7. `actions/upload-artifact` — каталог `backend/reports/` (JUnit XML от `node --test` и JSON от Jest), `retention-days: 14`.
 
-Все шаги идут на PostgreSQL- и Redis-service и на Node 20.20.2, и на Node 24.
+В каждом задании доступны PostgreSQL 16 и Redis 7. После этапа отчётов workflow вызывает проверки dispatch, синтаксиса shell, закрепления SHA, production-chat, деплоя стенда и привязки портов из [test-support](../test-support).
 
 ## Test Catalog
 
 Слой: `unit` — чистые функции/модули; `handler` — обработчик маршрута без сетевого HTTP (фейковые `req/res` либо `NextResponse`); `component` — логика UI на harness; `db-integration` — реальная PostgreSQL; `http-integration` — реальный HTTP в процессе; `scenario` — скриптовый сценарий на одноразовой базе. Имя с ⚠ не означает сетевой/реальный слой — смотри колонку границ.
 
-### Frontend (`frontend/tests/`, 52 files)
+### Frontend (`frontend/tests/`, 53 files)
 
 Среда: `node --test` + TypeScript loader (`test-support/register.mjs`); браузер, dev/live-сервер и реальная Medusa не участвуют.
 
@@ -121,6 +146,7 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 | cookie-consent.test.mjs | unit + компонент | Модель браузера, без запросов к Google | Согласие и отзыв, один загрузчик GA4, запрет рекламы и изоляция стенда от боевого потока и cookie |
 | customer-cart.test.mjs | unit + компонент (harness) | `cart-client` подменён, `CartProvider` через harness | Аккаунтная корзина: вход/выход/повторный вход возвращают сохранённые позиции без хранения приватного ID корзины; cleared только успешно claimed guest-указатель (неудачный возврат не создаёт пустую замену); при выходе аккаунт скрывается сразу, поздние ответы после смены аккаунта отбрасываются |
 | dialog-backdrop.test.mjs | unit | DOM (фейковый `getBoundingClientRect`) | Закрытие необязательных диалогов кликом по подложке; контент/drag/клавиатура/правая кнопка — не закрывают |
+| editorial.test.mjs | unit | Локальная подборка текстов витрины | Проверка пути, языка, контрольной суммы, уникальности и отключения устаревшего варианта |
 | english-routing.test.mjs | unit | Сервер (только чистые URL) | Канонический вид `/en`/`rs`-ссылок |
 | header-authentication.test.mjs | компонент (harness) | auth API, сессия, `document`/focus | Шапка авторизации: одна авторизационная заявка при повторных отправках, имя пользователя, обрезка длинного имени, `Escape` и нативная модальная фокус-капсула |
 | locale-scroll.test.mjs | unit | `document`, `sessionStorage`, scroll | Позиция скролла при смене локали: ожидание layout, очистка эффекта, отсутствие прыжка на чужих страницах и при истёкшем сторадже |
@@ -209,8 +235,8 @@ npm run test:cjs -- --db-only --reverse --junit-dir=reports-rev
 
 | Файл | Слой | Границы | Что доказывает |
 |---|---|---|---|
-| backend/integration-tests/http/health.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Только `/health` (audit p.52) | Medusa-приложение поднимается и отвечает по HTTP; магазин/БД/почта — нет. В CI не запускался до этого change |
-| backend/integration-tests/http/catalog.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`, изолированная тестовая БД + гард) | Реальный in-app HTTP с `x-publishable-api-key`; моки/фейковые req/res отсутствуют; внешние сервисы не задействованы | `GET /api/store/catalog/products` на созданной схеме: опубликованные товары sales channel с ценой/налогом региона (со статусом 200); фильтр по размеру/цене, сортировка, `limit`; контракт `sort_options`; 7 негативов 400: 6 случаев `INVALID_CATALOG_QUERY` (`region_id`/`limit`×2/`sort`/`min_price > max_price`/`fields`) плюс отсутствующий в ценовом контексте регион |
+| backend/integration-tests/http/health.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Только `/health` (audit p.52) | Medusa-приложение поднимается и отвечает по HTTP; магазин/БД/почта — нет. Входит в HTTP-набор Verify |
+| backend/integration-tests/http/catalog.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`, изолированная тестовая БД + гард) | Реальный in-app HTTP с `x-publishable-api-key`; моки/фейковые req/res отсутствуют; внешние сервисы не задействованы | `GET /store/catalog/products` на созданной схеме: опубликованные товары sales channel с ценой/налогом региона (со статусом 200); фильтр по размеру/цене, сортировка, `limit`; контракт `sort_options`; 7 негативов 400: 6 случаев `INVALID_CATALOG_QUERY` (`region_id`/`limit`×2/`sort`/`min_price > max_price`/`fields`) плюс отсутствующий в ценовом контексте регион |
 | backend/integration-tests/http/auth-negative.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP без сессии администратора | Граница аутентификации на реальном HTTP: списки товаров и заказов в admin отклоняются без сессии |
 | backend/integration-tests/http/customer-cart.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP, сессия покупателя через auth-маршруты, изолированная тестовая БД + гард | Аккаунтная корзина на реальном HTTP: возврат аккаунтных корзин и сохранение устаревших позиций, изоляция владельцев, guest checkout не ломается |
 | backend/integration-tests/http/guest-cart-email.spec.ts | http-integration (Jest, `medusaIntegrationTestRunner`) | Реальный in-app HTTP, гостевая корзина | Очистка ранее введённого guest email и связи с клиентом: не восстанавливается при следующем обновлении |

@@ -1,6 +1,18 @@
 # TAMIR Documentation
 
-Начните с [README](../README.md).
+## Start Here
+
+| Задача | Основной документ | Проверка |
+| --- | --- | --- |
+| Развернуть проект | [Локальная установка](../README.md#local-setup), [окружение](ENVIRONMENT.md) | [Тесты и их границы](TESTING.md) |
+| Найти реализацию | [Указатель файлов](FILE-INDEX.md) | [Маршруты и методы](HTTP-ROUTES.md) |
+| Найти источник данных | [Карта PostgreSQL и состояния витрины](DATA-MAP.md) | [Скрипты обслуживания](../backend/src/scripts/README.md) |
+| Проверить заказ от корзины до уведомления | [Оформление и подтверждение](CHECKOUT.md) | [Обработчики событий](../backend/src/subscribers/README.md), [очереди](../backend/src/jobs/README.md) |
+| Изменить заголовок товара | [Метаданные](PRODUCT-SEO.md) | [SEO в Codex](seo/README.md), [Search Console](GOOGLE-SEARCH-CONSOLE.md) |
+| Выбрать SHA для продакшена | [Чек-лист релиза](RELEASE-CHECKLIST.md) | [Стенд](STAGING.md), [восстановление](../DEPLOY.md#errors-and-rollback) |
+
+[Границы проверки и обновление документации](MAINTENANCE.md)
+
 
 ## Running and Operations
 
@@ -60,7 +72,7 @@
 
 ## Archived Documents
 
-- [Аудит существующих тестов: 26 октября 2026](02_EXISTING_TESTS_AUDIT.md) — зафиксированный аудит; не рабочий документ и не источник правил (§6 в TESTING-RULES.md).
+- [Аудит существующих тестов: 26 октября 2026](02_EXISTING_TESTS_AUDIT.md) — зафиксированный аудит; не рабочий документ и не источник правил (правило 6 раздела 1 в TESTING-RULES.md).
 
 ## Documentation Style
 
@@ -68,13 +80,13 @@
   текст (абзацы, списки, таблицы, цитаты) — на русском. Это касается `docs/**`, `openspec/**`
   (включая `openspec/changes/archive/`) и датированных отчётов.
 - Не переводить: блоки кода и inline-код, команды, имена файлов, URL, числа и фактические значения
-  в таблицах. При переименовании заголовка правять внутрифайловые якоря `](#...)` под новый слаг.
+  в таблицах. При переименовании заголовка обновляйте ссылки на соответствующий раздел.
 - Исключения: `.opencode/commands/opsx-*.md`, `.opencode/skills/openspec-*/SKILL.md`,
   `frontend/AGENTS.md` и `frontend/CLAUDE.md` — их потребляет инструмент OpenSpec/OpenCode.
 - Заголовки коммитов и pull request — на английском (формат conventional commits), тело — на русском.
 - Датированные отчёты (`SEO-AUDIT-…`, `CODE-AUDIT-…`, `TAMIR-CHAT-AUDIT-…`) — снимок на дату проверки;
   они не обновляются молча и не заменяют описание поведения.
-- Поведение фич описывается в `docs/` и в спек-файлах; для уже принятого поведения источник истины —
+- Для принятых изменений проверяйте соответствие кода и спецификации. Поведение функций описывается в `docs/` и в спек-файлах; для уже принятого поведения источник истины —
   `openspec/specs/`, активные изменения — в `openspec/changes/`, завершённые — в `openspec/changes/archive/`.
 
 ## Where to Keep Information
