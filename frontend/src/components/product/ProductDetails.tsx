@@ -24,7 +24,7 @@ import { formatMoney } from "@/lib/format-money"
 import { canPurchase, stockLimit, matchingVariant, variantAmount } from "@/lib/store/commerce"
 import { localizedText, optionLabel } from "@/lib/i18n/content"
 
-export function ProductDetails(props: { product: HttpTypes.StoreProduct; delivery?: Delivery | null; initialVariantId?: string; ratingSummary?: React.ReactNode }) {
+export function ProductDetails(props: { product: HttpTypes.StoreProduct; heading?: string; delivery?: Delivery | null; initialVariantId?: string; ratingSummary?: React.ReactNode }) {
   const searchParams = useSearchParams()
   const { customer, isReady: authReady } = useAuth()
   const { locale, t } = useLocaleContext()
@@ -49,10 +49,10 @@ export function ProductDetails(props: { product: HttpTypes.StoreProduct; deliver
   const product = customer && priced?.context === pricingContext ? priced.product : props.product
   const pricingReady = authReady && (!customer || priced?.context === pricingContext)
   const selectedId = searchParams.get("v_id") ?? props.initialVariantId
-  return <><ProductSelection key={product.id + ":" + locale + ":" + (selectedId ?? "default")} product={product} delivery={props.delivery} initialVariantId={selectedId} ratingSummary={props.ratingSummary} pricingReady={pricingReady} />{priceError && customer && <p role="alert" className="mt-4 text-sm text-red-700">{t("common.loadFailed")} <button type="button" className="underline" onClick={() => setRetryPrice(n => n + 1)}>{t("common.retry")}</button></p>}</>
+  return <><ProductSelection key={product.id + ":" + locale + ":" + (selectedId ?? "default")} product={product} heading={props.heading} delivery={props.delivery} initialVariantId={selectedId} ratingSummary={props.ratingSummary} pricingReady={pricingReady} />{priceError && customer && <p role="alert" className="mt-4 text-sm text-red-700">{t("common.loadFailed")} <button type="button" className="underline" onClick={() => setRetryPrice(n => n + 1)}>{t("common.retry")}</button></p>}</>
 }
 
-function ProductSelection({ product, delivery, initialVariantId, ratingSummary, pricingReady }: { product: HttpTypes.StoreProduct; delivery?: Delivery | null; initialVariantId?: string; ratingSummary?: React.ReactNode; pricingReady: boolean }) {
+function ProductSelection({ product, heading, delivery, initialVariantId, ratingSummary, pricingReady }: { product: HttpTypes.StoreProduct; heading?: string; delivery?: Delivery | null; initialVariantId?: string; ratingSummary?: React.ReactNode; pricingReady: boolean }) {
   const { t, locale } = useLocaleContext()
   const { cart, addItem, isReady, isMutating, stockError } = useCart()
   const variants = product.variants ?? []
@@ -127,7 +127,7 @@ function ProductSelection({ product, delivery, initialVariantId, ratingSummary, 
       </dialog>
     </div>
     <div className="product-summary">
-      <div className="product-title-row"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1><FavoriteButton productId={product.id} /></div>
+      <div className="product-title-row"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{heading || title}</h1><FavoriteButton productId={product.id} /></div>
       <div className="mt-4">{ratingSummary}</div>
       {productBrand(product.metadata) && <p className="mt-2 break-words text-sm text-[var(--store-text-muted)]">{t("product.brand")}: {productBrand(product.metadata)}</p>}
       {variant?.sku && <p className="mt-2 text-xs text-[var(--store-text-muted)]">SKU: {variant.sku}</p>}

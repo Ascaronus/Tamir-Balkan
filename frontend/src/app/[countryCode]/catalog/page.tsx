@@ -1,3 +1,4 @@
+import { reviewedCopy } from "@/lib/seo/editorial"
 import { HomepageBanners } from "@/components/banners/HomepageBanners"
 import { homepageBanners } from "@/lib/store/banners"
 import { localizedPath } from "@/lib/i18n/paths"
@@ -47,14 +48,24 @@ export default async function CatalogPage({ params, searchParams }: {
   // Retired pagination URLs must not remain indexable empty 200 pages.
   // A backend outage is not evidence that a page was removed.
   if (initial && selection.page > 1 && (selection.page - 1) * 24 >= initial.count) notFound()
+  const heading = category
+    ? reviewedCopy(basePath, category.name, category.description)?.heading || category.name
+    : selection.q ? t("sidebar.allProducts") : t("meta.catalogHeading")
+  const home = !category && !selection.q && selection.page === 1
   const summaries = initial ? await reviewSummaries(initial.products.map(p => p.id)) : null
   return <StoreShell countryCode="rs" initialCategories={categories} activeCategoryId={selection.category_id} languagePaths={category ? { sr: categoryPath(category, "sr"), en: categoryPath(category, "en") } : {}}><div className="store-container catalog-page">
+    {home && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+      "@context": "https://schema.org", "@type": "WebSite", "@id": siteUrl("/#website"),
+      name: "TAMIR", url: siteUrl("/"), inLanguage: ["sr", "en"],
+      publisher: { "@type": "Organization", "@id": siteUrl("/#organization"), name: "TAMIR",
+        url: siteUrl("/"), logo: siteUrl("/tamir-logo.png") },
+    }) }} />}
     {!selection.category_id && !selection.q && <HomepageBanners carousel={await homepageBanners()} locale={locale} />}
-    <CatalogClient key={catalogParams(selection).toString() + locale} initial={initial} selection={selection} basePath={basePath} regionId={region?.id ?? ""} summaries={summaries} title={category?.name || t("sidebar.allProducts")} />
+    <CatalogClient key={catalogParams(selection).toString() + locale} initial={initial} selection={selection} basePath={basePath} regionId={region?.id ?? ""} summaries={summaries} title={heading} />
     {/* Visible server-rendered category copy: a crawled category page must carry unique on-page text, not only product tiles. */}
     {category && <div className="catalog-seo-intro">{categoryIntroParagraphs(category.description).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>}
     {category && initial?.count ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(categoryJsonLd({
-      name: category.name,
+      name: heading,
       description: category.description,
       url: siteUrl(categoryPath(category, locale)),
       locale,
@@ -84,13 +95,13 @@ export async function generateMetadata({ searchParams, params }: {
   const fallback = category
     ? locale === "sr" ? `${category.name} — TAMIR kolekcija. Pogledajte modele, boje, veličine i cene. Dostava širom Srbije.` : `${category.name} — TAMIR collection. Browse styles, colors, sizes and prices. Delivery across Serbia.`
     : t("meta.description")
-  // Merchant-authored category copy wins over the template, so GSC stops seeing
-  // every collection landing with the same "Pogledajte modele, boje..." snippet.
-  const description = category ? categoryMetaDescription(category, fallback) : fallback
-  const title = category ? category.name + " | Tamir" : t("meta.catalogTitle")
+  const copy = category ? reviewedCopy(categoryPath(category, locale), category.name, category.description) : undefined
+  const description = category ? copy?.description || categoryMetaDescription(category, fallback) : fallback
+  const baseTitle = category ? (copy?.heading || category.name) + " | TAMIR" : t("meta.catalogTitle")
+  const title = page > 1 ? baseTitle + (locale === "sr" ? " – Strana " : " – Page ") + page : baseTitle
   const images = [{ url: siteUrl("/tamir-logo.png"), width: 2048, height: 1613, alt: "TAMIR — Collection for men" }]
   return { title, description,
-    openGraph: { type: "website", siteName: "TAMIR", title, description, images, url: (locale === "en" ? enCanonical : canonical).href },
+    openGraph: { type: "website", locale: locale === "sr" ? "sr_RS" : "en_GB", siteName: "TAMIR", title, description, images, url: (locale === "en" ? enCanonical : canonical).href },
     twitter: { card: "summary_large_image", title, description, images },
     alternates: languageAlternates(canonical.pathname + canonical.search, locale, enCanonical.pathname + enCanonical.search),
     // Search results and empty categories have no useful standalone search landing page.

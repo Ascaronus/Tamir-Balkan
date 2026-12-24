@@ -1,3 +1,4 @@
+import * as editorial from '../src/lib/seo/editorial.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load, hooks, find } from '../test-support/component-harness.mjs'
@@ -114,9 +115,9 @@ test('switcher remembers selection and requests the same translated product and 
 })
 
 function productPage(locale, ready=true, {resolverStatus, available=true,host='tamir.rs'}={}) {
- const product={id:'p1',handle:'bordo-kapa',title:locale==='en'?'Burgundy hat':'Bordo kapa',description:'Description',metadata:{en_handle:'burgundy-hat',en_content_ready:ready},variants:[{id:'variant_1'}]}
+ const product={id:'p1',handle:'bordo-kapa',categories:locale==='sr'?[]:[{id:'c1',name:'Hats',handle:'kape',metadata:{category_handles:{en:'hats'}}}],title:locale==='en'?'Burgundy hat':'Bordo kapa',description:'Description',metadata:{en_handle:'burgundy-hat',en_content_ready:ready},variants:[{id:'variant_1'}]}
  return load('frontend/src/app/[countryCode]/products/[handle]/page.tsx',{
-  '@/lib/seo/description':description,
+  '@/lib/seo/editorial':editorial,'@/lib/seo/description':description,
   '@/lib/store/category-url':load('frontend/src/lib/store/category-url.ts'),
   react:{cache:fn=>fn},'@/components/reviews/Stars':{},'@/lib/reviews/server':{productReviews:async()=>null},'@/components/reviews/ProductReviews':{},
   '@/lib/i18n/content':{localizedText:(_p,_key,fallback)=>fallback},'@/lib/product-image':{getImagesForVariant:()=>[]},'@/lib/seo/product':{productJsonLd:()=>null},
@@ -183,5 +184,21 @@ test('translated product metadata stays noindex on staging',async()=>{
   assert.equal(metadata.robots.index,false)
   assert.equal(metadata.robots.follow,false)
   assert.ok(metadata.alternates.canonical.startsWith('https://tamir.rs/'))
+ }
+})
+
+test('product breadcrumbs use localized canonical links, including a missing category',async()=>{
+ for (const locale of ['sr','en']) {
+  const en=locale==='en'
+  const countryCode=en?'en':'rs'
+  const handle=en?'burgundy-hat':'bordo-kapa'
+  const tree=await productPage(locale).default({params:Promise.resolve({countryCode,handle}),searchParams:Promise.resolve({v_id:'variant_1'})})
+  const data=JSON.parse(find(tree,n=>n.type==='script'&&n.props.type==='application/ld+json').props.dangerouslySetInnerHTML.__html)
+  assert.equal(data['@type'],'BreadcrumbList')
+  assert.deepEqual(data.itemListElement.map(x=>x.item),[
+   siteUrl('/'+countryCode),...(en?[siteUrl('/en/catalog/hats')]:[]),siteUrl('/'+countryCode+'/products/'+handle)
+  ])
+  data.itemListElement.forEach((x,i)=>assert.equal(x.position,i+1))
+  assert.equal(data.itemListElement.at(-1).name,en?'Burgundy hat':'Bordo kapa')
  }
 })

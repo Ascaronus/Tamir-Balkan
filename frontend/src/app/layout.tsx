@@ -16,13 +16,15 @@ const manrope = Manrope({
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()
   const messages = getMessages(locale)
+  const robots = await pageRobots()
   return {
     title: messages.meta.title,
     description: messages.meta.description,
     authors: [{ name: "Igor Demin" }],
     openGraph: { type: "website", siteName: "TAMIR", title: messages.meta.title, description: messages.meta.description,
       images: [{ url: "https://tamir.rs/tamir-logo.png", width: 2048, height: 1613, alt: "TAMIR — Collection for men" }] },
-    robots: await pageRobots(),
+    // Public pages are indexable by default. Do not leak index into 404 responses.
+    robots: robots.index ? undefined : robots,
   }
 }
 
