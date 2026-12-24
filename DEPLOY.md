@@ -1,17 +1,19 @@
 # TAMIR Release on VPS
 
-Актуально на 2 ноября 2026. Рабочий checkout: `/root/tamir_balkan`; PM2-процессы: `tamir-backend`, `tamir-frontend`. Приложения работают из отдельных каталогов релизов, а не обязательно из checkout.
+[Как найти проверенный SHA и выпустить нужную версию](docs/RELEASE-CHECKLIST.md) · [Verify на main](https://github.com/Ascaronus/Tamir-Balkan/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush+is%3Asuccess) · [Deploy TAMIR](https://github.com/Ascaronus/Tamir-Balkan/actions/workflows/deploy.yml)
+
+Рабочий checkout: `/root/tamir_balkan`; PM2-процессы: `tamir-backend`, `tamir-frontend`. Приложения работают из отдельных каталогов релизов, а не обязательно из checkout.
 
 ## Before Deploying: Secrets Outside Git
 
-Пароли и приватные ключи приложения хранятся на VPS и в защищённой резервной копии владельца. В репозиторий попадают только шаблоны. См. [SECRETS.md](docs/SECRETS.md): перед первым выпуском этой конфигурации заполните локальное окружение, согласуйте его с окружением PM2 и проверьте JWT/COOKIE. Push в `main` ведёт себя иначе: он проверяется CI и автоматически разворачивается на staging
+Пароли и приватные ключи приложения хранятся на VPS и в защищённой резервной копии владельца. В репозиторий попадают только шаблоны. См. [SECRETS.md](docs/SECRETS.md): перед первым выпуском этой конфигурации заполните локальное окружение, согласуйте его с окружением PM2 и проверьте JWT/COOKIE. Push приложения в `main` проходит CI и автоматически разворачивается на staging
 ([STAGING.md](docs/STAGING.md)), а на прод попадает только то, что выпускают вручную. Не
 объединяйте изменение до подготовки VPS. Простое изменение Compose не меняет пароль существующей БД.
 
 ## Primary Method: GitHub Actions
 
 1. Подготовить PR в `main`, проверить diff и результат `Verify storefront and backend`.
-2. После merge CI на push в `main` автоматически разворачивает этот коммит на staging —
+2. После merge дождитесь успешного Verify на push в `main`. Если все файлы попадают под `docs/**`, `openspec/**` или `**.md`, запуск на push пропускается. При успешном Verify на push запускается
    **Deploy to Staging** (`test.tamir.rs` / `test-api.tamir.rs`, см.
    [STAGING.md](docs/STAGING.md)). Прод из этого не следует: решение о выпуске принимает человек.
 3. Выпустить прод: Actions → **Deploy TAMIR** → Run workflow из ветки `main` → указать `sha`
@@ -24,8 +26,7 @@
 
 В заголовке нового запуска **Deploy TAMIR · `<sha>`** показан именно выбранный `inputs.sha`.
 Коммит рядом с веткой workflow может быть другим: это версия самого workflow, а не обязательно
-выпускаемого приложения. Для исправления чата нужен коммит, содержащий PR #112; повторный выпуск
-`739ae266fb21dbe28ffbebed707d920071f20a75` исправления не содержит.
+выпускаемого приложения. Дополнительное условие VPS — исходный checkout должен быть предком выбранного SHA или совпадать с ним. Старый коммит, который уже позади checkout, не пройдёт эту проверку. Для восстановления используйте раздел [Errors and Rollback](#errors-and-rollback).
 
 Workflow использует ограниченный SSH-доступ `tamir-deploy` и команду `deploy`, secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, проверку host key. Конкурентные выпуски сериализованы. Перед тем как что-либо отправить на сервер, workflow сверяет введённый `sha` с GitHub API: `compare main...sha` обязан вернуть `behind` (коммит входит в историю `main`) или `identical`, а прогоны `verify.yml` на этом коммите в `main` (события `push`/`workflow_dispatch`) — быть `completed` с conclusion `success`/`neutral`/`skipped`. Иначе запуск падает на первом же шаге, и до VPS ничего не доходит. Deploy выпускает ровно тот коммит, который указан в `sha`: значение проверяется на формат из 40 hex-символов и передаётся команде `deploy` обязательным аргументом; `deploy-vps.sh` без него отказывается запускаться. Обёртка `deploy` на VPS обязана пробрасывать аргументы (`"$@"`) в `scripts/deploy-vps.sh`. Всё равно проверяйте SHA в имени активированного релиза.
 
@@ -63,7 +64,7 @@ ssh-keyscan -t ed25519 -p <VPS_PORT> <адрес VPS> | sed 's/^[^ ]*/tamir-vps/
 2. Требует обязательным аргументом точный 40-hex SHA проверяемого коммита (при отсутствии, неверном формате, неизвестном объекте или отсутствии коммита в `origin/main` выпуск прекращается), получает `origin/main`, проверяет допустимый fast-forward, создаёт `/root/tamir-releases/<UTC>-<SHA>`.
 3. Сохраняет в `/root/tamir-backups/<UTC>-<SHA>` PostgreSQL custom dump, env, прежнюю PM2-конфигурацию и архивы public/private media.
 4. Для frontend закрепляет `NEXT_PUBLIC_SITE_URL=https://tamir.rs` в новой PM2-конфигурации до сборки и использует её при сборке и запуске. Устанавливает зависимости и собирает backend/frontend в новом каталоге; выполняет frontend lint/tests и конфигурационный preflight CAPTCHA/SMTP. Старое окружение в бэкапе и исходные env-файлы сохраняются.
-5. Сохраняет доступ к существующим media через symlink. Выполняет `setup-reviews.ts`, проверку SMTP без отправки письма и `setup-decimal-attributes.ts`.
+5. Сохраняет доступ к существующим media через symlink. Выполняет `setup-reviews.ts`, проверку SMTP без отправки письма, `setup-decimal-attributes.ts` и `normalize-shipping-names.ts`. Последний шаг убирает пробелы по краям названий способов доставки в БД.
 6. Передаёт релиз `activate-release.sh` **из выбранного каталога релиза**: переключает два PM2-процесса, проверяет health/robots/sitemap и Origin чата, сохраняет PM2. Проверка чата делает `POST /api/chat/config` с пустым JSON без cookies и ID диалога: для публичных origin ожидает `404 CHAT_NOT_FOUND` от backend, для стороннего — `403 INVALID_ORIGIN` от frontend. Проверяются loopback, `https://tamir.rs` и `https://www.tamir.rs`; диалоги, сообщения и уведомления Telegram не создаются (затрагивается только счётчик rate limit). При сбое активации процессы откатываются на прежний релиз, а checkout `main` на VPS остаётся на предыдущем коммите. Fast-forward checkout выполняется только после успешной активации; короткий простой витрины при переключении PM2 считается принятым (fork-режим npm-скриптов не поддерживает `pm2 reload`).
 7. Уже после активации выполняет `normalize-rozetka-products.ts` с apply, затем `set-category-seo.ts` и `set-product-seo.ts` с `SEO_APPLY=true` (рукописный текст и флаг `metadata.seo_locked`, см. [GOOGLE-SEARCH-CONSOLE.md](docs/GOOGLE-SEARCH-CONSOLE.md)), и после них `prepare-english-store.ts`: native-переводы, адреса и опции. Заблокированный `seo_locked` текст машинный переводчик не трогает.
 

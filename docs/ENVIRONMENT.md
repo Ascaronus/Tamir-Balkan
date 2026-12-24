@@ -92,6 +92,12 @@ frontend-процесса **до сборки**, даже если старый 
 
 Адрес прод-прослушивания витрины задаёт скрипт `start` в `frontend/package.json` (`next start -H 127.0.0.1`), а не `.env.local`: CLI-флаг `-H` перекрывает `HOSTNAME` из PM2-экосистемы, поэтому в `ecosystem.config.cjs` и в `.env.local` переменных `HOSTNAME`/`PORT` для биндинга держать не нужно. Публичный вход — за nginx (`tamir.rs`); то же правило для API — `backend/scripts/start-server.mjs` передаёт `-H` в `medusa start`.
 
+## Staging mail and release variables
+
+[Проверка почты](../backend/src/scripts/staging-mail-check.ts) использует STAGING_MAILPIT_API_URL (по умолчанию http://127.0.0.1:8025), STAGING_MAIL_CHECK_TO (по умолчанию `staging-smoke@tamir.local`) и STAGING_MAILPIT_AUTH при защите Mailpit. При 401 проверьте соответствие учётных данных настроенному Mailpit. Значение секрета не публикуйте.
+
+Переменные TAMIR_SOURCE, TAMIR_RELEASE и TAMIR_BACKUP формируют скрипты развёртывания. Не копируйте пути отдельного релиза в настройки витрины. STAGING_SHARED_UPLOADS относится к общим медиа стенда. См. [устройство стенда](STAGING.md) и [различия при выпуске](RELEASE-CHECKLIST.md).
+
 ## Changes on the VPS
 
 Источники конфигурации находятся в `/root/tamir_balkan/backend/.env` и файлах окружения frontend. Работающие PM2-процессы используют отдельный релиз; простой `export` в SSH не гарантирует постоянную конфигурацию. Деплой сохраняет окружение PM2, копирует файлы env и собирает новый релиз. Уже существующее значение PM2 может иметь приоритет над одноимённым значением файла: при изменении проверьте оба источника без вывода секретов в логи.

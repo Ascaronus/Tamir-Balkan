@@ -28,7 +28,9 @@ npm run dev
 - [API](src/api/README.md): каталог, отзывы, регистрация/восстановление, админский импорт, переводы и адреса.
 - [Админка](src/admin/README.md): Rozetka, модерация, переводы опций, статус перевода, английский адрес товара.
 - [Скрипты](src/scripts/README.md): подготовка схемы/локалей, импорт, нормализация, диагностика SMTP.
-- [Subscribers](src/subscribers/README.md): welcome email и синхронизация URL после изменений.
+- [Подписчики](src/subscribers/README.md) обрабатывают регистрацию, заказы, события фида и локализацию URL.
+- [Фоновые задачи](src/jobs/README.md) обслуживают чат, Telegram и фид. [Workflow hook](src/workflows/README.md) очищает гостевой email при обновлении корзины.
+- [HTTP-справочник](../docs/HTTP-ROUTES.md) показывает границы между витриной и Medusa. [Оформление заказа](../docs/CHECKOUT.md) связывает доставку, подтверждение и уведомления.
 - `src/utils/` и `src/shared/`: валидация, импорт, SEO/переводы, дробные значения, email/CAPTCHA.
 - `tests/`: основной набор регрессий Node; [integration-tests/http](integration-tests/http/README.md): HTTP-сценарии Medusa на Jest, включая фид и корзину.
 

@@ -6,6 +6,7 @@ Medusa Dashboard 2.13.6 собирается вместе с backend; рабоч
 
 | Код | URL | Назначение |
 | --- | --- | --- |
+| [routes/tamir-chat/page.tsx](routes/tamir-chat/page.tsx) | `/app/tamir-chat` | Диалоги, операторы, настройки, интеграции и [уведомления о заказах](routes/tamir-chat/order-notifications.tsx) |
 | `routes/product-feeds/page.tsx` | `/app/product-feeds` | [Товарные фиды](../../../docs/PRODUCT-FEEDS.md). Отчёт и скачивание XML доступны обоим типам администраторов. Настройки, обновление и откат доступны штатному администратору. |
 | `routes/rozetka/page.tsx` | `/app/rozetka` | XML URL/файл, предпросмотр и выбор товаров, редактор, импорт и сохранение URL источника |
 | `routes/homepage-banners/page.tsx` | `/app/homepage-banners` | Баннеры: native Medusa UI, редактор в боковой панели, SR/EN, preview, отдельные сохранение и публикация ([инструкция](../../../docs/HOMEPAGE-BANNERS.md)) |
@@ -21,6 +22,12 @@ Medusa Dashboard 2.13.6 собирается вместе с backend; рабоч
 - `lib/option-translations.ts`: общий слой чтения/записи переводов для виджетов.
 
 Переводы категорий редактируются штатным **Manage translations**; отдельного скрытого словаря витрины нет. [Локализация](../../../docs/LOCALIZATION.md).
+
+## Staff and customer access
+
+- [Назначение и привязка](widgets/customer-staff-link.tsx) в карточке покупателя. Проверяйте оба режима и отзыв по [инструкции](../../../docs/CUSTOMER-ADMIN-ACCESS.md).
+- [История покупателя](widgets/customer-staff-activity.tsx) и [активность сотрудника](widgets/staff-activity.tsx) используют [общий компонент](components/staff-activity.tsx). У сотрудника виджет доступен в профиле и карточке пользователя.
+- [Метки назначений](components/assigned-admin-badge.tsx) различают назначение и ссылку. Список статусов принимает до 100 идентификаторов. Правила доступа задаются [серверной политикой](../utils/staff-access-policy.ts).
 
 ## Fractional Values
 

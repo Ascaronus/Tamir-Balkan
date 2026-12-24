@@ -5,6 +5,7 @@ Medusa загружает эти subscribers; у каждого стабильн
 | Файл | События | Работа |
 | --- | --- | --- |
 | `customer-welcome.ts` | `customer.created` | Welcome email только активному покупателю с `has_account=true`; row lock и marker в metadata защищают от обычных повторов |
+| [order-telegram.ts](order-telegram.ts) | `order.placed` | Ставит в очередь заказ витрины при активной настройке текущего origin. Проверяются время включения, признак storefront, отсутствие черновика и удаления, связь с завершённой корзиной. Конфликт по order_id игнорируется. Отправляет [фоновая задача](../jobs/README.md). |
 | `order-confirmation.ts` | `order.placed` | Чек-письмо по размещённому заказу; пропускает draft-заказы, отменённые, с `no_notification` и без email; row lock и marker `tamir_order_email_sent_at` в metadata защищают от повторной отправки |
 | `product-feed.ts` | Изменения каталога, переводов, цен, акций, остатков и каналов продаж, создание и отмена заказа | Помечает [фид](../../../docs/PRODUCT-FEEDS.md) для пересчёта. Задание `src/jobs/product-feed.ts` проверяет очередь каждые 30 секунд. Для обеих частей нужен `MEDUSA_PUBLIC_BACKEND_URL`. |
 | `product-localized-url.ts` | `product.created`, `product.updated`, `translation.created/updated/deleted` | Синхронизация EN URL и готовности контента; translation-события обрабатываются только для product/en |

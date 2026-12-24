@@ -15,7 +15,7 @@ PR → Verify (GitHub-hosted) → merge в main → Verify на push в main
                                                  └─► Deploy TAMIR (прод, только ручной workflow_dispatch по SHA)
 ```
 
-- Push в `main` запускает `Verify storefront and backend` (`.github/workflows/verify.yml`).
+- Push в `main` запускает [Verify storefront and backend](../.github/workflows/verify.yml), кроме изменений, целиком состоящих из `docs/**`, `openspec/**` и `**.md`. На PR в main этот фильтр не применяется. При пропуске Verify на push автоматического обновления стенда нет. [Где взять SHA](RELEASE-CHECKLIST.md).
 - После зелёного Verify на push в `main` автоматически стартует **Deploy to Staging**
   (`.github/workflows/deploy-staging.yml`): job `gate` на GitHub-раннере проверяет через API, что
   коммит входит в `main` и что прогоны `verify.yml` на нём (в `main`, события `push`/`workflow_dispatch`)
@@ -146,6 +146,10 @@ PM2-процессы называются так же, как на проде (`
 `GUARD_PASSWORD_SHA256`, вместе с ним меняются `GUARD_COOKIE_SECRET` и
 `GUARD_SERVICE_TOKEN`, затем `pm2 reload tamir-backend tamir-frontend` и
 `bash scripts/staging-smoke.sh`.
+
+## Staging test data
+
+Скрипт [deploy-staging.sh](../scripts/deploy-staging.sh) после db:migrate вызывает setup-reviews и setup-decimal-attributes. Полный seed по умолчанию отключён. Не включайте TAMIR_ALLOW_SEED на базе с ценными данными. Отдельный шаг `seed-qa-reviews.ts` включён при `TAMIR_QA_REVIEW_FIXTURE=1` (значение по умолчанию). Он использует существующие опубликованные товары и покупателей. Если их нет, отсутствие тестовых отзывов не доказывает сбой модерации. Проверьте также [переменные проверки почты](ENVIRONMENT.md#staging-mail-and-release-variables).
 
 ## Email: Mailpit Instead of Real SMTP
 

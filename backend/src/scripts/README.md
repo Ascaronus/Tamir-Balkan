@@ -1,11 +1,16 @@
 # TAMIR Maintenance Scripts
 
-Сверено с кодом 11 октября 2026. Рабочий каталог — `backend/` соответствующего окружения/релиза. Обычный формат запуска: `npx medusa exec ./src/scripts/<file>.ts`. Он загружает конфигурацию приложения и может менять реальную БД; сам по себе `exec` не означает dry run.
+Рабочий каталог — `backend/` соответствующего окружения/релиза. Обычный формат запуска: `npx medusa exec ./src/scripts/<file>.ts`. Он загружает конфигурацию приложения и может менять реальную БД; сам по себе `exec` не означает dry run.
 
 ## Supported Operations
 
 | Файл | Действие / условия |
 | --- | --- |
+| [fix-rozetka-sku.ts](fix-rozetka-sku.ts) | Пересчёт SKU импортированных вариантов. По умолчанию предпросмотр. Запись включает ROZETKA_SKU_FIX_APPLY=true. Проверить источник, конфликты и связь со складом. |
+| [normalize-shipping-names.ts](normalize-shipping-names.ts) | Сразу обрезает крайние пробелы у непустых названий неудалённых способов доставки. Изменяет БД. |
+| [set-category-seo.ts](set-category-seo.ts) и [set-product-seo.ts](set-product-seo.ts) | Тексты Medusa из SEO_DATA_FILE. Запись при SEO_APPLY=true. Различайте их и [редактуру метаданных витрины](../../../docs/PRODUCT-SEO.md). |
+| [staging-mail-check.ts](staging-mail-check.ts) | Контрольное письмо через тестовый SMTP и проверка поступления в Mailpit. Только для настроенного стенда. |
+| [seed-qa-reviews.ts](seed-qa-reviews.ts) | Подготовка опубликованных QA-отзывов для тестов стенда. Записывает данные. Не запускать на рабочей БД. |
 | `add-store-locales.ts` | Создаёт отсутствующие Translation locales и объединяет локали магазина; по умолчанию `en,sr,sr-RS`, переопределение `STORE_LOCALE_CODES`; npm script `store-locales` |
 | `setup-reviews.ts` | Повторяемое создание TAMIR Chat/settings/secrets/outbox, review/vote/audit/rate, registration-code, password-reset и product-URL таблиц/indexes в транзакции |
 | `setup-decimal-attributes.ts` | Расширение размеров/веса variant/inventory до double precision; сохраняет данные, не откатывает тип к integer |
@@ -23,6 +28,10 @@ ROZETKA_NORMALIZE_APPLY=false npx medusa exec ./src/scripts/normalize-rozetka-pr
 ```
 
 Перед записью проверьте резервную копию и результат dry run. Не запускайте нормализацию, импорт и deploy параллельно. Текущий deploy выполняет setup и SMTP check до активации, а normalize/apply и prepare-English — после неё; [порядок и откат](../../../DEPLOY.md).
+
+## Schema ownership
+
+[setup-reviews.ts](setup-reviews.ts) выполняет собственные операции в транзакции с advisory lock. Кроме отзывов здесь создаются структуры для баннеров, чата, избранного, сотрудников, заказов Telegram, фида, корзины, URL товаров, регистрации, восстановления пароля и ограничений входа. Для десятичных атрибутов есть отдельный [скрипт](setup-decimal-attributes.ts). Оба шага дополняют штатные миграции Medusa.
 
 ## Demo and Initial Setup
 
