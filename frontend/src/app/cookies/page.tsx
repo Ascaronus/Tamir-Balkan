@@ -4,11 +4,11 @@ import { StoreShell } from "@/components/store/StoreShell"
 import { CookieSettingsButton } from "@/components/privacy/CookieConsent"
 import { getTranslations } from "@/lib/i18n/server"
 import { cookiePolicy } from "@/lib/legal/content"
-import { languageAlternates } from "@/lib/seo"
+import { legalMetadata } from "@/lib/seo"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getTranslations()
-  return { title: cookiePolicy[locale].title, description: cookiePolicy[locale].description, alternates: languageAlternates("/cookies", locale) }
+  return legalMetadata("/cookies", locale, cookiePolicy[locale])
 }
 
 export default async function CookiesPage() {

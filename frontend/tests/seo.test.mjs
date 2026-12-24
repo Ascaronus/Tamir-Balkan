@@ -1,3 +1,4 @@
+import * as editorial from '../src/lib/seo/editorial.ts'
 import { productMetaDescription } from '../src/lib/seo/description.ts'
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -79,7 +80,7 @@ test('root and public legal metadata do not advertise staging as indexable',asyn
   '@/lib/i18n/server':{getLocale:async()=> 'sr'},'@/lib/i18n/messages':{getMessages:()=>({meta:{title:'TAMIR',description:'Shop'}})},'./globals.css':{},
  })
  assert.equal((await root.generateMetadata()).robots.index,false)
- for(const [page,key] of [['privacy','privacyPolicy'],['terms','terms']]) {
+ for(const [page,key] of [['privacy','privacyPolicy'],['terms','terms'],['cookies','cookiePolicy']]) {
   const legalPage=load(`frontend/src/app/${page}/page.tsx`,{
    '@/lib/seo':seo,'@/components/i18n/LocalizedLink':'Link','@/components/store/StoreShell':{},'@/components/privacy/CookieConsent':{},
    '@/lib/i18n/server':{getTranslations:async()=>({locale:'en'})},'@/lib/legal/content':{[key]:{en:{title:page}}},
@@ -87,6 +88,8 @@ test('root and public legal metadata do not advertise staging as indexable',asyn
   const metadata=await legalPage.generateMetadata()
   assert.equal(metadata.robots.index,false)
   assert.equal(metadata.alternates.canonical,'https://tamir.rs/en/'+page)
+  assert.equal(metadata.openGraph.url,metadata.alternates.canonical)
+  assert.equal(metadata.twitter.title,page)
  }
 })
 import * as fetchTimeout from '../src/lib/store/fetch-timeout.ts'
@@ -94,15 +97,16 @@ const catalog = load('frontend/src/lib/store/catalog.ts', {
  '@/lib/medusa': {}, '@/lib/i18n/config': {}, './search-params': { queryText }, './fetch-timeout': fetchTimeout,
 })
 test('public legal pages explicitly allow indexing',async()=>{
- for(const [page,contentKey] of [['privacy','privacyPolicy'],['terms','terms']]) {
+ for(const [page,contentKey] of [['privacy','privacyPolicy'],['terms','terms'],['cookies','cookiePolicy']]) {
   const moduleUnderTest=load(`frontend/src/app/${page}/page.tsx`,{
    '@/components/i18n/LocalizedLink':'Link','@/components/store/StoreShell':{},'@/components/privacy/CookieConsent':{},
    '@/lib/i18n/server':{getTranslations:async()=>({locale:'en'})},
-   '@/lib/legal/content':{[contentKey]:{en:{title:page}}},'@/lib/seo':{siteUrl,languageAlternates,pageRobots:async(index=true)=>({index,follow:true})},
+   '@/lib/legal/content':{[contentKey]:{en:{title:page}}},'@/lib/seo':seoForHost('tamir.rs'),
   })
   const metadata=await moduleUnderTest.generateMetadata()
   assert.equal(metadata.robots.index,true)
   assert.equal(metadata.alternates.canonical,siteUrl('/en/'+page))
+  assert.equal(metadata.openGraph.url,metadata.alternates.canonical)
  }
 })
 test('private shopping and account pages retain noindex',()=>{
@@ -187,7 +191,7 @@ function catalogPage({category={id:'pcat_hats',name:'Kape',handle:'hats'},count=
   '@/lib/store/category-url':{categoryHandle,categoryPath,categoryRedirectPath},
   '@/lib/store/products':{listProductsByCountry:async()=>({products:[],count})},
   '@/components/store/StoreShell':{StoreShell:'StoreShell'},'@/components/store/CatalogClient':{CatalogClient:'CatalogClient'},
-  '@/lib/i18n/server':{getTranslations:async()=>({locale,t:()=> 'Katalog'})},'@/lib/seo':seoForHost(host),'@/lib/seo/catalog':catalogSeo,
+  '@/lib/i18n/server':{getTranslations:async()=>({locale,t:()=> 'Katalog'})},'@/lib/seo':seoForHost(host),'@/lib/seo/editorial':editorial,'@/lib/seo/catalog':catalogSeo,
  })
 }
 test('catalog metadata indexes populated categories and preserves the canonical without variant, sort and filter parameters',async()=>{
@@ -199,6 +203,7 @@ test('catalog metadata indexes populated categories and preserves the canonical 
  assert.match(result.description,/Kape/)
  result=await page.generateMetadata({params,searchParams:Promise.resolve({page:'2'})})
  assert.equal(result.alternates.canonical,siteUrl('/rs/catalog/hats?page=2'))
+ assert.match(result.title,/Strana 2$/)
  result=await page.generateMetadata({searchParams:Promise.resolve({sort:'newest'})})
  assert.equal(result.robots.index,true);assert.equal(result.alternates.canonical,siteUrl('/rs'))
 })
@@ -314,7 +319,13 @@ test('category structured data marks every ListItem with item and name, never ur
 test('category structured data and visible intro are skipped without a resolved category',async()=>{
   const tree=await catalogPage({category:null,initial:{count:3,products:[]}}).default({params:Promise.resolve({countryCode:'rs'}),searchParams:Promise.resolve({})})
   assert.equal(find(tree,n=>n.props?.className==='catalog-seo-intro'),null)
-  assert.equal(find(tree,n=>n.type==='script'),null)
+  const website=JSON.parse(find(tree,n=>n.type==='script').props.dangerouslySetInnerHTML.__html)
+  assert.equal(website['@type'],'WebSite')
+  assert.equal(website.publisher.logo,siteUrl('/tamir-logo.png'))
+  for(const query of [{q:'kapa'},{page:'2'}]) {
+    const results=await catalogPage({category:null}).default({params:Promise.resolve({countryCode:'rs'}),searchParams:Promise.resolve(query)})
+    assert.equal(find(results,n=>n.type==='script'),null)
+  }
 })
 test('template meta survives only when the category has no usable description',async()=>{
   assert.equal(catalogSeo.categoryMetaDescription({description:'Kape'},'Kape — TAMIR kolekcija.'),'Kape — TAMIR kolekcija.')

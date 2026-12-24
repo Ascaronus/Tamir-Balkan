@@ -67,3 +67,17 @@ export function languageAlternates(srPath: string, locale: Locale, enPath?: stri
   return { canonical: siteUrl(locale === "en" ? en : srPath),
     languages: { sr: siteUrl(srPath), en: siteUrl(en) } }
 }
+
+export async function legalMetadata(path: "/privacy" | "/cookies" | "/terms", locale: Locale,
+  { title, description }: { title: string; description: string }) {
+  const alternates = languageAlternates(path, locale)
+  const images = [{ url: siteUrl("/tamir-logo.png"), width: 2048, height: 1613, alt: "TAMIR" }]
+  return {
+    title, description, alternates, robots: await pageRobots(),
+    openGraph: {
+      type: "website" as const, title, description, siteName: "TAMIR", images,
+      locale: locale === "sr" ? "sr_RS" : "en_GB", url: alternates.canonical,
+    },
+    twitter: { card: "summary_large_image" as const, title, description, images },
+  }
+}

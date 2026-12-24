@@ -1,3 +1,4 @@
+import { reviewedCopy } from "@/lib/seo/editorial"
 import { categoryPath } from "@/lib/store/category-url"
 import { getProductDelivery } from "@/lib/store/product-delivery"
 import { productPath, productHandle, englishReady } from "@/lib/i18n/paths"
@@ -33,6 +34,16 @@ const getProduct = cache(async (handle: string, locale: Locale) => {
   return product && productHandle(product, locale) === handle ? product : undefined
 })
 
+function productCopy(product: NonNullable<Awaited<ReturnType<typeof getProduct>>>, locale: Locale) {
+  const name = localizedText(product, "title", product.title, locale)
+  const source = localizedText(product, "description", product.description || "", locale)
+  const copy = reviewedCopy(productPath(product, locale), name, source)
+  return {
+    title: copy?.heading || name,
+    description: copy?.description || productMetaDescription(source, name, locale),
+  }
+}
+
 export async function generateMetadata({ params }: {
   params: Promise<{ countryCode: string; handle: string }>
 }): Promise<Metadata> {
@@ -41,13 +52,12 @@ export async function generateMetadata({ params }: {
   const { locale } = await getTranslations()
   const product = await getProduct(handle, locale)
   if (!product) notFound()
-  const title = localizedText(product, "title", product.title, locale)
-  const description = productMetaDescription(localizedText(product, "description", product.description || "", locale), title, locale)
+  const { title, description } = productCopy(product, locale)
   const url = siteUrl(productPath(product, locale))
   const images = getImagesForVariant(product).map(image => image.url)
-  return { title: title + " | Tamir", description, alternates: englishReady(product) ? languageAlternates(productPath(product, "sr"), locale, productPath(product, "en")) : { canonical: url },
+  return { title: title + " | TAMIR", description, alternates: englishReady(product) ? languageAlternates(productPath(product, "sr"), locale, productPath(product, "en")) : { canonical: url },
     robots: await pageRobots(locale === "sr" || englishReady(product)),
-    openGraph: { title, description, url, images, type: "website" },
+    openGraph: { title, description, url, images, type: "website", siteName: "TAMIR", locale: locale === "sr" ? "sr_RS" : "en_GB" },
     twitter: { card: "summary_large_image", title, description, images } }
 }
 
@@ -64,10 +74,27 @@ export default async function ProductPage({ params, searchParams }: {
   const url = siteUrl(productPath(product, locale))
   const [reviews, delivery] = await Promise.all([productReviews(product.id), getProductDelivery(product.id)])
   const reviewSummary = reviews ? { count: reviews.count, rating: reviews.rating } : null
+  const { title } = productCopy(product, locale)
   const structuredData = productJsonLd(product, locale, url, reviews, delivery)
+  const category = product.categories?.[0]
+  const crumbs = [
+    { name: t("product.home"), href: locale === "sr" ? "/rs" : "/en" },
+    ...(category ? [{ name: localizedText(category, "name", category.name, locale), href: categoryPath(category, locale) }] : []),
+    { name: title, href: productPath(product, locale) },
+  ]
+  const breadcrumb = {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(({ name, href }, index) => ({
+      "@type": "ListItem", position: index + 1, name, item: siteUrl(href),
+    })),
+  }
   return <StoreShell countryCode="rs" languagePaths={{ sr: productPath(product, "sr"), en: productPath(product, "en") }}>
-    {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />}
-    <nav aria-label={t("product.catalog")} className="product-breadcrumbs store-container pt-8 text-xs text-[var(--store-text-muted)]"><Link href="/rs">{t("product.home")}</Link><span aria-hidden="true">/</span>{product.categories?.[0] ? <><Link href={categoryPath(product.categories[0], locale)}>{localizedText(product.categories[0], "name", product.categories[0].name, locale)}</Link><span aria-hidden="true">/</span></> : null}<span aria-current="page">{localizedText(product, "title", product.title, locale)}</span></nav>
-    <div className="page-content product-page"><ProductDetails key={product.id} product={product} delivery={delivery} ratingSummary={<Link href="#reviews" className="inline-flex flex-wrap items-center gap-2 text-xs">{!reviewSummary && <ReviewIcon />}{reviewSummary ? <><Stars wide rating={reviewSummary.rating} count={reviewSummary.count} emptyLabel={t("reviews.noRatings")} />{reviewSummary.count > 0 && <span>· {t("reviews.count", { n: reviewSummary.count })}</span>}</> : t("reviews.title")}</Link>} initialVariantId={(await searchParams).v_id} /><ProductReviews key={product.id} productId={product.id} initial={reviewSummary} initialReviews={reviews} /><RelatedProducts productId={product.id} /></div>
+    {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({ ...structuredData, name: title }) }} />}
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
+    <nav aria-label={t("product.catalog")} className="product-breadcrumbs store-container pt-8 text-xs text-[var(--store-text-muted)]">
+      {crumbs.slice(0, -1).map(({ name, href }) => <span key={href}><Link href={href}>{name}</Link> / </span>)}
+      <span aria-current="page">{title}</span>
+    </nav>
+    <div className="page-content product-page"><ProductDetails heading={title} key={product.id} product={product} delivery={delivery} ratingSummary={<Link href="#reviews" className="inline-flex flex-wrap items-center gap-2 text-xs">{!reviewSummary && <ReviewIcon />}{reviewSummary ? <><Stars wide rating={reviewSummary.rating} count={reviewSummary.count} emptyLabel={t("reviews.noRatings")} />{reviewSummary.count > 0 && <span>· {t("reviews.count", { n: reviewSummary.count })}</span>}</> : t("reviews.title")}</Link>} initialVariantId={(await searchParams).v_id} /><ProductReviews key={product.id} productId={product.id} initial={reviewSummary} initialReviews={reviews} /><RelatedProducts productId={product.id} /></div>
   </StoreShell>
 }

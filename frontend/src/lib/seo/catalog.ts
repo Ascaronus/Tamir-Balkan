@@ -28,8 +28,7 @@ export type CategoryJsonLdInput = {
 
 /**
  * CollectionPage + BreadcrumbList for category landings so Google can match the
- * crawled URL to the catalogue tree. The WebSite is inlined because the storefront
- * publishes no site-wide structured data. Empty pages pass no products and simply
+ * crawled URL to the catalogue tree. The WebSite identifier matches the localized home pages. Empty pages pass no products and simply
  * lose the ItemList.
  *
  * Google validates every ListItem by `item` and `name`: a `url` key is ignored, and
@@ -51,7 +50,7 @@ export function categoryJsonLd(input: CategoryJsonLdInput) {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": input.url, url: input.url,
     name: input.name,
     ...(description ? { description } : {}),
-    isPartOf: { "@type": "WebSite", name: "TAMIR", url: absolute(prefix) },
+    isPartOf: { "@type": "WebSite", "@id": absolute("/#website"), name: "TAMIR", url: absolute("/") },
     ...(items.length ? { mainEntity: { "@type": "ItemList", numberOfItems: items.length, itemListElement: items } } : {}),
   }
   const breadcrumb = {

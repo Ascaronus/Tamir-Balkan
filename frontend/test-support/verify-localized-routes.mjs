@@ -66,6 +66,10 @@ try {
     assert.match(html, new RegExp(`<html[^>]*lang="${language}"`), path)
     verifyStoreShell(html, path, language)
     if (path === '/rs' || path === '/en') {
+      assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path)
+      assert.match(html, language === 'sr' ? /<h1[^>]*>Muške kape/ : /<h1[^>]*>Men’s hats/, path)
+      const schemas = Array.from(html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g), m => JSON.parse(m[1]))
+      assert.ok(schemas.some(s => s['@type'] === 'WebSite' && s.publisher?.name === 'TAMIR'), path)
       assert.ok(html.includes(`rel="canonical" href="https://tamir.rs${path}"`), path)
       assert.ok(html.includes('href="/rs/korpa"') || language === 'en', path)
       assert.match(html, /<button[^>]*class="header-action header-account-trigger"[^>]*aria-haspopup="dialog"/, path)
@@ -87,9 +91,21 @@ try {
       assert.match(html, new RegExp(`<html[^>]*lang="${language}"`), path)
       verifyStoreShell(html, path, language)
       if (language === 'en') assert.doesNotMatch(html, /<a[^>]*href="\/rs\//, path)
+      if (/\/(cookies|terms|privacy)$/.test(path)) {
+        assert.ok(html.includes(`property="og:url" content="https://tamir.rs${path}"`), path)
+        assert.ok(html.includes(`rel="canonical" href="https://tamir.rs${path}"`), path)
+      }
       console.log(`PASS pair ${path}: ${language}`)
     }
   }
+  const missing = await fetch(`http://127.0.0.1:${port}/nonexistent-seo-check/404`, {
+    headers: { 'User-Agent': 'Googlebot' }, redirect: 'manual', signal: AbortSignal.timeout(15000),
+  })
+  assert.equal(missing.status, 404)
+  const robots = Array.from((await missing.text()).matchAll(/<meta name="robots" content="([^"]+)"/g), m => m[1])
+  assert.ok(robots.some(value => value.includes('noindex')), '404 must be noindex')
+  assert.ok(!robots.some(value => /\bindex\b/.test(value)), '404 must not inherit index from the root layout')
+  console.log('PASS 404 indexing directives')
   for (const [language, cookie] of [['en-GB', ''], ['ru-RU,en;q=0.8', 'en'], ['ru-RU,en;q=0.8', ''], ['sr-Latn-RS', ''], ['', ''], ['en-US', 'sr'], ['en-US', 'invalid']]) {
     const res = await fetch(`http://127.0.0.1:${port}/?q=hat`, { headers: { 'Accept-Language': language, Cookie: cookie ? `store_locale=${cookie}` : '' }, redirect: 'manual' })
     assert.equal(res.status, 308)
