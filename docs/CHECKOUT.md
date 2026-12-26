@@ -12,6 +12,19 @@
 
 [Форма](../frontend/src/components/checkout/CheckoutPageClient.tsx) · [Клиент](../frontend/src/lib/checkout/checkout-client.ts) · [Проверка полей](../frontend/src/lib/checkout/checkout-fields.ts) · [Подтверждение](../frontend/src/components/checkout/OrderConfirmation.tsx)
 
+## Implementation map
+
+![Импорты формы оформления, корзины, квитанции и экрана подтверждения](images/checkout-imports.svg)
+
+Стрелка идёт от файла к модулю, который он подключает. На схеме показаны прямые связи между десятью выбранными файлами витрины. [Последовательность запросов и событий](ARCHITECTURE.md#order-lifecycle) показана отдельно.
+
+| Симптом | С чего начать | Что сравнить |
+| --- | --- | --- |
+| Форма не даёт продолжить | [Правила полей](../frontend/src/lib/checkout/checkout-fields.ts) | Значения до отправки и подсказку у конкретного поля |
+| Изменился итог | [Клиент оформления](../frontend/src/lib/checkout/checkout-client.ts) | Ответ корзины до и после выбора доставки, количество и скидку |
+| Есть заказ, но нет квитанции | [Хранилище вкладки](../frontend/src/lib/checkout/receipt.ts) | ID из адреса, данные вкладки и запись в Medusa |
+| Проблема проявляется только на стенде | [SDK](../frontend/src/lib/medusa.ts) и [служебные заголовки](../frontend/src/lib/guard-headers.ts) | Отдельно запрос браузера и серверное обращение к API |
+
 ## Validation and state
 
 | Проверка | Ожидание витрины |

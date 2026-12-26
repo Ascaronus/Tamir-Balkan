@@ -2,6 +2,16 @@
 
 ## Start Here
 
+| Роль | Что прочитать сначала | Как применить |
+| --- | --- | --- |
+| Новый участник | [Магазин в схемах](ARCHITECTURE.md) | Проследить [один заказ](ARCHITECTURE.md#order-lifecycle) от формы до уведомлений |
+| Тестировщик | [Ручное тестирование](QA-PLAYBOOK.md) | Выбрать риски и сравнить с [матрицей CI](TESTING.md#current-ci-matrix) |
+| Менеджер магазина | [Каталог](#working-with-the-catalog) и [доступы](CUSTOMER-ADMIN-ACCESS.md) | Проверить опубликованный товар и [фид](PRODUCT-FEEDS.md) |
+| Разработчик | [Точки входа и данные](ARCHITECTURE.md#request-paths) | Найти [файл](FILE-INDEX.md), метод и связанные тесты |
+| Ответственный за выпуск | [Различия сред](ARCHITECTURE.md#deployment-boundaries) | Пройти [проверку релиза](RELEASE-CHECKLIST.md) |
+
+## Task Directory
+
 | Задача | Основной документ | Проверка |
 | --- | --- | --- |
 | Развернуть проект | [Локальная установка](../README.md#local-setup), [окружение](ENVIRONMENT.md) | [Тесты и их границы](TESTING.md) |
@@ -14,6 +24,13 @@
 [Границы проверки и обновление документации](MAINTENANCE.md)
 
 
+## Diagrams
+
+- [Общая архитектура](ARCHITECTURE.md#system-context) и [путь запроса](ARCHITECTURE.md#request-paths).
+- [Оформление покупки](ARCHITECTURE.md#order-lifecycle) и [связи файлов](CHECKOUT.md#implementation-map).
+- [Очередь Telegram](TAMIR-CHAT.md#order-delivery-states) и [публикация XML](PRODUCT-FEEDS.md#publication-flow).
+- [Разбор сбоя](QA-PLAYBOOK.md#failure-triage) и [путь релиза](ARCHITECTURE.md#deployment-boundaries).
+
 ## Running and Operations
 
 - [Товарные фиды Сербии](PRODUCT-FEEDS.md) — Medusa, публикация XML, настройка и откат.
@@ -23,7 +40,7 @@
 - [Переменные окружения](ENVIRONMENT.md) — что хранится на backend/frontend, локальный запуск и обновление конфигурации.
 - [Хранение секретов вне Git](SECRETS.md) — локальные файлы, резервная копия владельца, подготовка VPS и замена опубликованных значений.
 - [Деплой](../DEPLOY.md) — GitHub Actions, VPS, релизы, резервные копии и диагностика.
-- [Стенд test.tamir.rs / test-api.tamir.rs](STAGING.md) — сборка из `main`, туннель Cloudflare, анонимизированный дамп, closed loop почтовой проверки и откат релиза по старому SHA.
+- [Стенд test.tamir.rs / test-api.tamir.rs](STAGING.md) — сборка из `main`, туннель Cloudflare, анонимизированный дамп, проверка писем через Mailpit и откат релиза по старому SHA.
 - [Тестирование](TESTING.md) — команды и границы проверок.
 - [Правила тестирования](TESTING-RULES.md) — обязательные правила для инженеров и AI-агентов.
 - [Frontend](../frontend/README.md) и [Backend](../backend/README.md) — устройство приложений.
@@ -44,6 +61,9 @@
 - [Карусель баннеров на главной](HOMEPAGE-BANNERS.md) — публикация, порядок, варианты для десктопа и мобильных.
 
 ## Customer Scenarios
+
+- [Оформление и подтверждение](CHECKOUT.md) — расчёт доставки, создание заказа, сверка номера и уведомлений.
+- [Корзина и заказ по файлам](CHECKOUT.md#implementation-map) — схема зависимостей формы.
 
 - [TAMIR Chat: архитектура, API, Telegram, переводы и админка](TAMIR-CHAT.md).
 
@@ -71,6 +91,8 @@
 - [Соответствие витрины макетам Figma](FIGMA-ALIGNMENT.md).
 
 ## Archived Documents
+
+Для проверки текущей версии начните с кода и действующей спецификации. Датированные отчёты показывают состояние на момент наблюдения.
 
 - [Аудит существующих тестов: 26 октября 2026](02_EXISTING_TESTS_AUDIT.md) — зафиксированный аудит; не рабочий документ и не источник правил (правило 6 раздела 1 в TESTING-RULES.md).
 

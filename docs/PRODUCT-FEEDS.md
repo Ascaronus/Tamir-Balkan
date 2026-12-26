@@ -56,6 +56,26 @@
 - `frontend/src/app/feeds/products-rs.xml/route.ts` возвращает полный документ с Content-Type application/xml, UTF-8 и Cache-Control no-store. Внешний ответ при ошибке не содержит диагностики.
 - `backend/src/admin/routes/product-feeds/`, `backend/src/shared/product-feed.ts` и `backend/src/api/admin/product-feeds/route.ts` реализуют интерфейс и команды. Проверка доступа в `backend/src/api/middlewares.ts` и `backend/src/utils/staff-access-policy.ts`.
 
+### Publication flow
+
+```mermaid
+flowchart TD
+    A["Изменение каталога или запрос XML"] --> B{"Нужен и разрешён пересчёт?"}
+    B -->|Да| C["Собрать кандидата и проверить данные"]
+    C --> D{"Можно публиковать?"}
+    D -->|Да| E["Переключить активную версию"]
+    D -->|Нет| F["Сохранить прежнее состояние"]
+    B -->|Нет| G{"Доступен полный XML?"}
+    E --> G
+    F --> G
+    G -->|Да| H["200 · активная версия"]
+    G -->|Нет| I["503 · повторить позже"]
+```
+
+**Пример.** В карточке изменилась цена, а выгрузка ещё показывает старую. Сначала сопоставьте SKU и валюту. Сверьте время последней успешной публикации со временем изменения. Если новая версия ждёт проверки фото, магазин может продолжать отдавать прежнюю. Сохраните обе цены и статус версии до ручного обновления.
+
+[Сборка и переключение](../backend/src/utils/product-feed/service.ts) · [Выбор опубликованного файла](../backend/src/api/feeds/products-rs/route.ts) · [Ответ витрины](../frontend/src/app/feeds/products-rs.xml/route.ts)
+
 ## Диагностика публикации
 
 Для проверки используйте адрес витрины без `/rs` и `/en`. Кнопка **Скачать XML** в Medusa
