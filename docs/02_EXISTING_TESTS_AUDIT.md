@@ -222,3 +222,11 @@ Keep screenshots of the actual English/Serbian storefront; explain failures in R
 - https://github.com/Ascaronus/Tamir-Balkan/blob/main/backend/integration-tests/http/health.spec.ts
 
 **Bottom line:** the problem is not mocked tests per se; it is missing independently verified production-like behavior at important boundaries. Preserve fast tests and add isolated real HTTP/UI/SMTP/DB coverage.
+
+---
+
+**Какие тесты существовали на момент аудита**
+
+Сопоставьте старый путь с текущим набором тестов и командой CI. При переименовании сравните проверяемое утверждение и фикстуры. Один счётчик файлов не показывает потерю покрытия.
+
+Исходный отчёт выше сохранён. [Порядок повторной проверки](TESTING.md).

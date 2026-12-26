@@ -1,5 +1,20 @@
 # Product Addresses and Structured Data
 
+[Diagnose one product](#diagnose-one-product) · [Localized Addresses](#localized-addresses) · [Structured Data](#structured-data) · [Missing Business Details](#missing-business-details) · [Internal Links and Delisting a Product (October 12, 2026)](#internal-links-and-delisting-a-product-october-12-2026) · [Editorial Metadata](#editorial-metadata)
+
+## Diagnose one product
+
+Возьмите один товар с готовым переводом и два его варианта. Откройте обе локали, сохраните исходный HTML и отдельно проверьте видимую страницу после загрузки.
+
+| Что сравнить | Ожидаемая связь | Где искать причину |
+| --- | --- | --- |
+| `v_id` и выбранный вариант | Вариант соответствует ссылке, canonical остаётся общим для товара | [Фид](PRODUCT-FEEDS.md) и [маршруты](BROWSER-LANGUAGE.md) |
+| H1 и `Product.name` | Оба описывают текущую карточку | [Редакторский текст](#editorial-metadata) |
+| Английский адрес и перевод | У готовой страницы есть действующий путь и согласованные ссылки на локали | [Локализация](LOCALIZATION.md) |
+| Цена и наличие | Сравнивается один и тот же вариант в одном регионе | [Остатки](STOCK-FEEDBACK.md) и [доставка](PRODUCT-DELIVERY.md) |
+
+После исправления сверьте HTML опубликованной сборки. Решение поисковой системы о выборе адреса смотрите в [Search Console](GOOGLE-SEARCH-CONSOLE.md).
+
 Поведение витрины после [PR #164](https://github.com/Ascaronus/Tamir-Balkan/pull/164). Исторические результаты проверок ниже относятся к указанным датам.
 
 ## Localized Addresses

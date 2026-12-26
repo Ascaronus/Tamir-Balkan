@@ -22,3 +22,11 @@
 - clicks and impressions;
 - growth of target pages;
 - leads or sales from organic traffic.
+
+---
+
+**TAMIR example**
+
+When the page type is unknown, the intended next action helps classify it. Browsing a collection, choosing a size and asking about delivery lead to different checks.
+
+[Storefront reference](../../../../docs/seo/README.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

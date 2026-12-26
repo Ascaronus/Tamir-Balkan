@@ -1,5 +1,16 @@
 # TAMIR storefront
 
+## Follow a request
+
+Для поиска причины откройте DevTools и определите, есть ли ошибка в исходном HTML или она появилась только после действия. На сервере и в браузере [SDK](src/lib/medusa.ts) использует разные пути.
+
+| Симптом | Первая точка проверки | Следующая проверка |
+| --- | --- | --- |
+| Неверный язык или редирект | [Входящий запрос](src/proxy.ts) | [Правила адресов](../docs/BROWSER-LANGUAGE.md) |
+| Не обновляется список | [Компонент каталога](src/components/store/CatalogClient.tsx) | Параметры и ответ [API каталога](../docs/CATALOG-API.md) |
+| Корзина не та после входа | [Состояние корзины](src/components/cart/CartProvider.tsx) | [Порядок восстановления](../docs/CUSTOMER-CART.md) |
+| Неверный итог заказа | [Экран оформления](src/components/checkout/CheckoutPageClient.tsx) | [Зависимости и данные](../docs/CHECKOUT.md#implementation-map) |
+
 Next.js 16.4.5 / React 19 / TypeScript / Tailwind CSS 4. Витрина SR/EN обслуживает один рынок Сербии и цены RSD. Шрифт — Manrope через `next/font`, не шаблонный Geist.
 
 ## Running

@@ -32,3 +32,11 @@
 - growth of service pages;
 - growth of case studies;
 - visibility for niche terms.
+
+---
+
+**TAMIR example**
+
+A service case study may illustrate evidence of experience. The equivalent retail evidence is a product-specific detail or verified review. Agency lead metrics do not measure a checkout.
+
+[Storefront reference](../../../../docs/REVIEWS.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

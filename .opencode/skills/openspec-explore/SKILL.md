@@ -354,3 +354,11 @@ But this summary is optional. Sometimes the thinking IS the value.
 - **Do visualize** - A good diagram is worth many paragraphs
 - **Do explore the codebase** - Ground discussions in reality
 - **Do question assumptions** - Including the user's and your own
+
+---
+
+**Where does a product article number come from?**
+
+The Rozetka case illustrates how a feed URL and a stored SKU can be compared before choosing a fix.
+
+[Command reference](../../commands/opsx-explore.md) · [Historical example](../../../openspec/changes/archive/2026-11-18-fix-rozetka-sku-from-url/design.md)

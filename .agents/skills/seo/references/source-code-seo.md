@@ -106,3 +106,11 @@ Prefer this order:
 4. schema problems;
 5. image and performance hints;
 6. lower-priority polish items.
+
+---
+
+**TAMIR example**
+
+The first response, rendered DOM and indexed copy can differ. For a localized route, a record of all three with the final URL helps separate rendering delays from indexing delays.
+
+[Storefront reference](../../../../docs/GOOGLE-SEARCH-CONSOLE.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

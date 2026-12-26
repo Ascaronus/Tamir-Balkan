@@ -29,3 +29,11 @@
 - growth by content cluster;
 - author page visibility;
 - engagement depth.
+
+---
+
+**TAMIR example**
+
+Editorial attribution is relevant to a buying guide. A product detail page instead needs identifiable model attributes, current availability and a clear purchase path.
+
+[Storefront reference](../../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

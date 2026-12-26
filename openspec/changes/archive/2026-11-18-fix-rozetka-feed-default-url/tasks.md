@@ -1,5 +1,11 @@
 # Tasks: fix-rozetka-feed-default-url
 
+> **Архив · 2026-11-18 · Адрес фида Rozetka**
+>
+> Как отличить адрес по умолчанию от явно введённого адреса? Отметки относятся к исходной работе. Для повторной приёмки запишите новую версию, среду и результаты отдельно.
+>
+> [Замысел](proposal.md) · [Решение](design.md) · [По теме](../../../../docs/ROZETKA-ADMIN-IMPORT.md) · [Импорт Rozetka](specs/rozetka-import/spec.md)
+
 ## 1. Код
 
 - [x] 1.1 `src/shared/rozetka-import.ts`: `DEFAULT_XML_URL` → `https://tamir.ua/rozetka/`

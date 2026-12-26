@@ -1,5 +1,11 @@
 # product-catalog Specification
 
+> **Каталог** · [Руководство](../../../docs/CATALOG-API.md) · [Материал для сверки](../../../backend/tests/catalog-http.test.cjs)
+>
+> Пример проверки. Сопоставьте фильтр, набор ID и число товаров в ответе и интерфейсе. При пустой выдаче сбросьте фильтр и проверьте возврат первой страницы.
+>
+> Требований в документе — 9. [Product photo swipe](#requirement-product-photo-swipe) · [Catalog search in two locales](#requirement-catalog-search-in-two-locales) · [Public storefront addresses](#requirement-public-storefront-addresses)
+
 ## Purpose
 Эта возможность описывает витрину товаров `tamir.rs`: как устроен публичный эндпоинт
 `GET /store/catalog/products`, как фильтруются и проверяются параметры запроса, как работают

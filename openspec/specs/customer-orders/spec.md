@@ -1,5 +1,11 @@
 # customer-orders Specification
 
+> **История заказов** · [Руководство](../../../docs/CHECKOUT.md) · [Материал для сверки](../../../frontend/tests/order-history.test.mjs)
+>
+> Пример проверки. Раскройте заказ и сверьте строки и итог с подтверждением покупки. Во втором тестовом аккаунте история первого должна отсутствовать.
+>
+> Требований в документе — 4. [Account page is available on Serbian and English paths only to authenticated users](#requirement-account-page-is-available-on-serbian-and-english-paths-only-to-authenticated-users) · [Order details expand line items and totals line by line](#requirement-order-details-expand-line-items-and-totals-line-by-line) · [Order access is owner-restricted at the Store API level](#requirement-order-access-is-owner-restricted-at-the-store-api-level)
+
 ## Purpose
 Фиксирует текущее поведение личного кабинета покупателя tamir.rs: страницы `/rs/nalog` и `/en/account`, список заказов с пагинацией, разворачиваемые детали заказа (номер, статусы, позиции, суммы) и доступ исключительно к заказам текущего аутентифицированного покупателя.
 

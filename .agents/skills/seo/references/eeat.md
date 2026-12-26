@@ -68,3 +68,11 @@ If the page is weak:
 2. add proof, examples, or screenshots;
 3. add sources or facts;
 4. remove generic filler text.
+
+---
+
+**TAMIR example**
+
+A verifiable business contact and a clear delivery policy let a shopper check claims. Product reviews have a separate source and moderation process.
+
+[Storefront reference](../../../../docs/SUPPORT-CONTACTS.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

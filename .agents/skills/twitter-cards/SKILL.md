@@ -103,3 +103,11 @@ Inspect the deployed initial HTML and test an actual share/preview workflow avai
 - **page-metadata**: Full lifecycle, source-of-truth implementation, and production validation
 - **twitter-x-posts**: X post copy and engagement (different from link previews)
 - [twitter-card-image-generator](https://github.com/kostja94/social-cards-skills/tree/main/twitter-card-image-generator) *(companion repo: `social-cards-skills`)*: Programmatic Twitter Card image generation — `2:1` ratio (`1200×600px`, or `1200×630px` shared OG), player card posters, dark mode adaptations, and mobile 1:1 safe-zone layout. This skill covers how to SET the `twitter:image` tag; the companion skill covers how to CREATE the image.
+
+---
+
+**TAMIR example**
+
+A shared product link has a page URL, an image URL and a cached preview. Comparing those values in the same language helps identify whether the mismatch is in page metadata or the cached card.
+
+[Storefront reference](../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../docs/seo/SOURCES.md)

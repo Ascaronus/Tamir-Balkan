@@ -38,3 +38,11 @@ Before delivery, account for each research node as observed, inferred, blocked o
 6. Deliver findings, cluster decisions, open checks and any explicitly requested, data-backed priorities. If a missing step prevents a decision, label that part provisional. For a narrower request, stop at its agreed node.
 
 For authenticated sources use the configured credential provider. In an environment configured for 1Password, retrieve credentials through that integration and keep secret values out of files, logs and reports.
+
+---
+
+**TAMIR example**
+
+A Serbian category query and a model-specific search can lead to different pages. The keyword sheet records candidate phrasing. Search Console provides observed queries for comparison.
+
+[Storefront reference](../../../docs/GOOGLE-SEARCH-CONSOLE.md) · [Source revisions](../../../docs/seo/SOURCES.md)

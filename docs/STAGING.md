@@ -1,5 +1,19 @@
 # Staging: test.tamir.rs / test-api.tamir.rs
 
+[First checks](#first-checks) · [How the Pipeline Works](#how-the-pipeline-works) · [Connecting to the Machine](#connecting-to-the-machine) · [Layout on the Machine](#layout-on-the-machine) · [Infrastructure: docker-compose.staging.yml](#infrastructure-docker-composestagingyml) · [Secrets and Configuration](#secrets-and-configuration) · [Staging test data](#staging-test-data)
+
+## First checks
+
+Для проверки задачи начните с адресов и версии. Установка раннера и восстановление дампа нужны при обслуживании среды. Не обновляйте базу ради повторного запуска одного теста.
+
+| Проверка | Что ожидается | Если результат отличается |
+| --- | --- | --- |
+| [Витрина](https://test.tamir.rs/rs) и [панель](https://test-api.tamir.rs/app) | Открывается тестовый домен либо вход через защиту | Проверить маршрут туннеля и доступ для своей роли |
+| Версия магазина | SHA совпадает с проверяемой сборкой | Сверить последний Deploy to Staging и возможный следующий push |
+| Письмо регистрации | Код попал в тестовый Mailpit | Проверить SMTP окружения и время запроса |
+| Изоляция | Страницы закрыты от индексации, аналитика выключена | При риске отправки настоящим клиентам остановить сценарии с записью |
+| Приёмка | Итог привязан к версии и среде | Воспользоваться [ручным маршрутом](QA-PLAYBOOK.md) |
+
 Стенд проверяет следующий релиз **до** прода: тот же код, что в `main`, та же сборка и те же
 скрипты подготовки, но своя база, свой SMTP, свой CAPTCHA и своя админка. Прод при этом не
 трогается ни деплоем стенда, ни данными.

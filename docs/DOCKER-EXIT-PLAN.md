@@ -1,6 +1,17 @@
 # Plan to Drop Docker in TAMIR
 
-Дата: 20 октября 2026. Статус: **план; миграция не выполнена**.
+[Decision record](#decision-record) · [Goal and Scope](#goal-and-scope) · [Confirmed Starting State](#confirmed-starting-state) · [Safety Conditions Before Starting](#safety-conditions-before-starting) · [Stage 1. Inventory and Preparing the Window](#stage-1-inventory-and-preparing-the-window) · [Stage 2. Backup and Recovery Rehearsal](#stage-2-backup-and-recovery-rehearsal) · [Stage 3. Preparing the System Services](#stage-3-preparing-the-system-services)
+
+## Decision record
+
+**Статус — проект миграции от 20 октября 2026 года.** Команды ниже относятся к проекту переноса. Для обычного выпуска используйте [текущую инструкцию](../DEPLOY.md). До любого переноса заново установите фактическое состояние сервера.
+
+| Контрольная точка | Условие продолжения | Причина остановиться |
+| --- | --- | --- |
+| До окна работ | Известны активные версии, объём данных и владелец отката | Нельзя однозначно определить используемый экземпляр |
+| Репетиция | Копия восстановлена отдельно и контрольные данные совпали | Есть только файл резервной копии без проверки восстановления |
+| Переключение | Определён единственный источник записи | Приложения могут писать в разные экземпляры |
+| Приёмка | Проверены каталог, вход, заказ и очереди | Есть расхождение данных или неясен путь возврата |
 
 ## Goal and Scope
 

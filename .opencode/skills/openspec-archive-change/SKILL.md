@@ -219,3 +219,11 @@ In both branches, never create the root as a side effect: do not run `openspec i
 - Existing CLI checks, resolved paths, prompts, and command contracts are unchanged
 - Artifact rules constrain only the specs being written and are never operation guidance
 - Never copy runtime context, operation guidance, or artifact-rule text verbatim into output files
+
+---
+
+**Where is the evidence for a completed change?**
+
+The staging change keeps its report alongside the design and tasks. Its run results describe the archived release only.
+
+[Command reference](../../commands/opsx-archive.md) · [Historical example](../../../openspec/changes/archive/2026-11-17-staging-environment-pipeline/tasks.md)

@@ -1,5 +1,11 @@
 # wishlist Specification
 
+> **Избранное** · [Руководство](../../../docs/WISHLIST.md) · [Материал для сверки](../../../backend/tests/wishlist.integration.cjs)
+>
+> Пример проверки. Добавьте один товар в избранное, обновите страницу и сравните счётчик со списком. Повторите действие в другом аккаунте и проверьте независимость списков.
+>
+> Требований в документе — 8. [Wishlist heart on product cards and on the product page](#requirement-wishlist-heart-on-product-cards-and-on-the-product-page) · [Unavailable products stay in the wishlist as placeholders](#requirement-unavailable-products-stay-in-the-wishlist-as-placeholders) · [Wishlist is not kept in the browser and resets on logout](#requirement-wishlist-is-not-kept-in-the-browser-and-resets-on-logout)
+
 ## Purpose
 
 Избранное покупателя: добавление и удаление товаров сердцем на карточках каталога и странице товара, счётчик в шапке, локализованная страница `/wishlist`, поведение гостя через модалку входа и серверное хранение в PostgreSQL с жёсткой изоляцией по сессии. Поведение описано в служебной документации `docs/WISHLIST.md`.

@@ -1,5 +1,11 @@
 # tamir-chat Specification
 
+> **Диалог с поддержкой** · [Руководство](../../../docs/TAMIR-CHAT.md) · [Материал для сверки](../../../backend/tests/tamir-chat.integration.cjs)
+>
+> Пример проверки. Отправьте тестовое сообщение и откройте тот же диалог повторно. В другой сессии проверьте изоляцию истории. Доставку оператору оцените отдельно.
+>
+> Требований в документе — 14. [Isolate customer and guest history](#requirement-isolate-customer-and-guest-history) · [Private image attachments](#requirement-private-image-attachments) · [Chat tests in the docs test catalog](#requirement-chat-tests-in-the-docs-test-catalog)
+
 ## Purpose
 
 Поддержка покупателей в витрине и в существующем Medusa Admin, с мостом в Telegram и серверным переводом.

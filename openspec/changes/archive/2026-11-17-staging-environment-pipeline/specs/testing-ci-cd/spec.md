@@ -1,5 +1,13 @@
 # Spec Delta: testing-ci-cd
 
+> **Архив · 2026-11-17 · Развёртывание стенда / Проверки и выпуск**
+>
+> [Действующие требования](../../../../../specs/testing-ci-cd/spec.md) · [Руководство](../../../../../../docs/RELEASE-CHECKLIST.md) · [Материал для сверки](../../../../../../.github/workflows/verify.yml)
+>
+> Для сравнения версий. Сопоставьте событие запуска, SHA и набор выполненных заданий. Проверьте, какие пути приводят к пропуску и какой риск остаётся открытым.
+>
+> [Замысел](../../proposal.md) · [Решение](../../design.md) · [Задачи](../../tasks.md) · [Отчёт](../../report.md)
+
 ## MODIFIED Requirements
 
 ### Requirement: CI release-integrity guard checks

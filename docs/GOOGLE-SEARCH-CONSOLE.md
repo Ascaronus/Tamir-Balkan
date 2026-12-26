@@ -1,5 +1,20 @@
 # Sitemap, Robots and Google Search Console
 
+[Reading a URL report](#reading-a-url-report) · [Current verification](#current-verification) · [Check via the API on November 10, 2026](#check-via-the-api-on-november-10-2026) · [What Is Included in the Sitemap](#what-is-included-in-the-sitemap) · [Indexing and Expected Exceptions](#indexing-and-expected-exceptions) · [Checking and Submitting](#checking-and-submitting) · [Staging Is Closed to Search Engines](#staging-is-closed-to-search-engines)
+
+## Reading a URL report
+
+Сначала разделите три значения. URL из отчёта показывает проверяемую страницу. Canonical в исходном HTML показывает выбор сайта. Выбранный Google адрес относится к последнему обработанному обходу.
+
+| Наблюдение | Следующий шаг |
+| --- | --- |
+| В отчёте отмечен редирект с `/` | Проверить 308 и конечную страницу `/rs`. Для неё отдельно сверить ответ 200 и canonical |
+| Вариант с `v_id` объединён с другим URL | Сравнить ссылку на конкретный вариант и чистый URL товара |
+| Английская карточка не найдена в карте | Проверить готовность перевода, доступность карточки и директивы индексации |
+| В опубликованном HTML исправление есть, а отчёт прежний | Сопоставить время выпуска и последнего обхода. Сохранить результаты проверки опубликованной страницы |
+
+Ниже разнесены [проверка текущей версии](#current-verification), [отправка карты](#checking-and-submitting) и датированные наблюдения. Не используйте старые показатели в качестве текущих данных.
+
 ## Current verification
 
 После [изменений метаданных](PRODUCT-SEO.md#editorial-metadata) проверьте опубликованный HTML для /rs, /en, категории и двух похожих товаров на обоих языках. Сравните title, description, H1, canonical и взаимные sr/en. Убедитесь, что Product.name совпадает с H1, а последний item в BreadcrumbList ведёт на чистый адрес товара. В 404 не должно быть одновременных index и noindex. Отдельно проверьте noindex тестового домена.

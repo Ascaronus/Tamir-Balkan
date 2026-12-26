@@ -64,3 +64,11 @@ Safer scaled pages:
 - glossary pages;
 - tool pages;
 - product pages with real differences.
+
+---
+
+**TAMIR example**
+
+At site level, a repeated error across a category template has a wider scope than one model with a missing attribute. A count of affected URLs and a control page help establish priority.
+
+[Storefront reference](../../../../docs/seo/SEO_AUDIT.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

@@ -1,5 +1,18 @@
 # Storefront and Figma Alignment
 
+[Compare a screen](#compare-a-screen) · [Catalog Sorting and Ratings](#catalog-sorting-and-ratings) · [Previously Accepted Differences](#previously-accepted-differences) · [Edits in Figma](#edits-in-figma) · [Verification (Historical Record)](#verification-historical-record) · [Alignment Clarification — October 25, 2026](#alignment-clarification--october-25-2026) · [Add-to-Cart Confirmation — October 26, 2026](#add-to-cart-confirmation--october-26-2026)
+
+## Compare a screen
+
+Для нового сравнения зафиксируйте конкретный узел макета, версию сайта, размер в CSS-пикселях и одинаковые данные. Указанные дальше замеры относятся к датам исходных проверок.
+
+| Сравнение | Как проверить | Что приложить |
+| --- | --- | --- |
+| Геометрия | Дождаться шрифтов и картинок, сверить границы контейнера | Размер окна, масштаб, отступы и узел макета |
+| Состояния | Проверить пустую и заполненную корзину, вход и гостя | Пара снимков при одинаковой ширине |
+| Язык | Сравнить SR и EN с длинным названием | Строка и место переноса |
+| Расхождение | Сверить с ранее принятыми отличиями | Ожидание, измеренная разница и влияние на действие |
+
 Источник дизайна: [04 · TAMIR / Responsive v2](https://www.figma.com/design/2u9V1x7faa2yieZqRP0KaF/TAMIR?node-id=79-1215).
 Сверено 22 октября 2026. Страницы Screens и foundations остаются историческими;
 для текущих работ по витрине источником служит адаптивная страница.

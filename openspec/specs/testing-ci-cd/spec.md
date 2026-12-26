@@ -1,5 +1,11 @@
 # testing-ci-cd Specification
 
+> **Проверки и выпуск** · [Руководство](../../../docs/RELEASE-CHECKLIST.md) · [Материал для сверки](../../../.github/workflows/verify.yml)
+>
+> Пример проверки. Сопоставьте событие запуска, SHA и набор выполненных заданий. Проверьте, какие пути приводят к пропуску и какой риск остаётся открытым.
+>
+> Требований в документе — 15. [The Verify workflow runs on pushes and pull requests](#requirement-the-verify-workflow-runs-on-pushes-and-pull-requests) · [Publishing exactly the verified commit](#requirement-publishing-exactly-the-verified-commit) · [Self-check of commit provenance on the machine](#requirement-self-check-of-commit-provenance-on-the-machine)
+
 ## Purpose
 Непрерывная проверка и выпуск tamir.rs: workflow Verify (фронтенд + бэкенд на двух Node с Postgres-сервисом), guards целостности релиза и workflow Deploy, публикующий на VPS ровно проверенный коммит с дампом БД, health-проверками и автоматическим откатом.
 

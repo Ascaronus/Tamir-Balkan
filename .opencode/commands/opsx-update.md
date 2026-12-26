@@ -100,3 +100,11 @@ After each invocation, show:
 - Do not advance the build frontier: if an artifact has empty `existingOutputPaths` and status `ready` or `blocked`, creating them is a separate step, outside this workflow. Leave `skipped` artifacts untouched. The only new-file scope is a confirmed concrete path under a glob artifact whose `existingOutputPaths` is non-empty.
 - Confirm every edit with the user before writing.
 - If the request changes the change's *intent* rather than refining it, ask for a distinct unused change name and recommend `openspec new change "<new-change-name>"` instead (the "Update vs. Start Fresh" heuristic).
+
+---
+
+**Which planning documents are affected by a revised interaction?**
+
+A change to the login entry point can affect the motivation, the interaction design and the acceptance tasks together.
+
+[Skill reference](../skills/openspec-update-change/SKILL.md) · [Historical example](../../openspec/changes/archive/2026-11-16-header-auth-ux-login-modal/design.md)

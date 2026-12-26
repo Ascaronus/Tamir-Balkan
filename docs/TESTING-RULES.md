@@ -1,5 +1,18 @@
 # Testing Rules (for Engineers and AI Agents)
 
+[Choose the test boundary](#choose-the-test-boundary) · [1. Hard Prohibitions](#1-hard-prohibitions) · [2. Where to Create a Test: Zones and Globs](#2-where-to-create-a-test-zones-and-globs) · [3. Layers: Choose by Boundaries, Not by Name](#3-layers-choose-by-boundaries-not-by-name) · [4. Database and Environment](#4-database-and-environment) · [5. Localization en/sr](#5-localization-ensr) · [6. Test Quality](#6-test-quality)
+
+## Choose the test boundary
+
+Сначала запишите, какой дефект должна обнаружить проверка. Выберите самый простой уровень, на котором можно увидеть именно этот дефект. Существующие наборы и обязательные правила сохранены ниже.
+
+| Риск | Подходящий уровень | Пример доказательства |
+| --- | --- | --- |
+| Преобразование входных данных | Модульная проверка | Допустимое и ошибочное значение с проверкой результата |
+| Потеря состояния при конкурентной записи | Изолированная PostgreSQL | Состояние записей после двух операций |
+| Ошибка прав или статуса маршрута | HTTP-интеграция Medusa | Запрос от нужной роли и проверка ответа и эффекта |
+| Пользователь не видит созданный заказ | Стенд и [сквозной сценарий](QA-PLAYBOOK.md#worked-example) | Точный номер после загрузки истории и тот же заказ в панели |
+
 Свод обязательных правил для всех, кто пишет или меняет тесты в этом репозитории — в том числе AI-агентов
 (Codex и аналогов), которые получают задачу вместе с этим документом. Документ самодостаточен: знание репозитория
 не требуется. Полные детали и каталог тестов — [TESTING.md](TESTING.md); контракты поведения — `openspec/specs/`

@@ -42,3 +42,11 @@ Read root `{project}.md` when present. Confirm page type, primary search intent,
 
 - **page-metadata**, **title-tag**, **heading-structure**
 - **localization-strategy**, **translation**, [Open Analytics](https://github.com/kostja94/open-analytics) (`google-search-console`)
+
+---
+
+**TAMIR example**
+
+A description can distinguish two models by a verified material or fit. Price, stock and delivery promises can become stale independently of the page copy.
+
+[Storefront reference](../../../docs/PRODUCT-DELIVERY.md) · [Source revisions](../../../docs/seo/SOURCES.md)

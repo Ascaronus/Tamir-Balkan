@@ -68,3 +68,11 @@ metadata:
 - **keyword-mapping**: One-to-one query-to-URL assignment to prevent cannibalization
 - **internal-links**: Hub-and-spoke link placement, anchor text, and orphan-page resolution
 - **content-optimization**: Page-level structure, media, and entity coverage during drafting or refresh
+
+---
+
+**TAMIR example**
+
+A practical content gap is a question that several shoppers ask, such as how to choose a size. A category guide can answer it once while product pages retain model-specific measurements.
+
+[Storefront reference](../../../docs/seo/SEO_IMPLEMENTATION_PLAN.md) · [Source revisions](../../../docs/seo/SOURCES.md)

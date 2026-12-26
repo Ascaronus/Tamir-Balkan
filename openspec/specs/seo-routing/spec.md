@@ -1,5 +1,11 @@
 # seo-routing Specification
 
+> **Адреса и индексация** · [Руководство](../../../docs/PRODUCT-SEO.md) · [Материал для сверки](../../../frontend/tests/seo.test.mjs)
+>
+> Пример проверки. Сверьте конечный URL, canonical и языковые ссылки карточки. Для второго языка проверьте обратную ссылку на исходную карточку.
+>
+> Требований в документе — 10. [The permanent entry redirect for / leads to /rs](#requirement-the-permanent-entry-redirect-for--leads-to-rs) · [The indexability of the English product page depends on englishReady](#requirement-the-indexability-of-the-english-product-page-depends-on-englishready) · [Robots allows crawling except the API and sets noindex for private sections](#requirement-robots-allows-crawling-except-the-api-and-sets-noindex-for-private-sections)
+
 ## Purpose
 Фиксирует текущее SEO-поведение витрины `tamir.rs`: постоянный входной редирект 308 на `/rs`, канонизацию сербских путей через 308, canonical/hreflang, индексируемость английских версий товаров, алиасы старых адресов, правила `sitemap.xml`, `robots.txt` и `noindex` для приватных разделов.
 

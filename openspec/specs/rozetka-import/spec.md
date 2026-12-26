@@ -1,5 +1,11 @@
 # rozetka-import Specification
 
+> **Импорт Rozetka** · [Руководство](../../../docs/ROZETKA-ADMIN-IMPORT.md) · [Материал для сверки](../../../backend/tests/rozetka-sku.test.cjs)
+>
+> Пример проверки. Для одной строки фида сравните URL, вычисленный артикул и сохранённый SKU. Повторите импорт на копии данных и сравните число вариантов.
+>
+> Требований в документе — 14. [Rozetka import page in the admin panel](#requirement-rozetka-import-page-in-the-admin-panel) · [Control of updates to a previously imported product](#requirement-control-of-updates-to-a-previously-imported-product) · [Retrospective SKU fix for previously imported variants](#requirement-retrospective-sku-fix-for-previously-imported-variants)
+
 ## Purpose
 Возможность импорта карточек товаров из Rozetka YAML-фида (tamir.ua) в Medusa: предпросмотр источника, настройка URL фида, проверка лимитов и дубликатов, атомарный импорт в черновик с ценами в RSD, локальным копированием изображений и автопереводами.
 

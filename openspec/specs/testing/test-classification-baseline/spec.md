@@ -1,5 +1,11 @@
 # testing/test-classification-baseline Specification
 
+> **Классификация тестов** · [Руководство](../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../docs/02_EXISTING_TESTS_AUDIT.md)
+>
+> Пример проверки. Для теста из аудита найдите актуальное имя и реальные зависимости. Различайте имитацию клиента и запрос к тестовой БД даже при похожих именах.
+>
+> Требований в документе — 3. [Every existing test is classified by layer](#requirement-every-existing-test-is-classified-by-layer) · [Baseline of runs and weak spots is collected before changing tests](#requirement-baseline-of-runs-and-weak-spots-is-collected-before-changing-tests) · [Guarantees and limitations of each layer are documented](#requirement-guarantees-and-limitations-of-each-layer-are-documented)
+
 ## Purpose
 Фиксирует базовую линию тестового набора: классификацию каждого существующего теста по слою, снимок baseline прогонов и слабых мест до изменения тестов и задокументированные гарантии и ограничения каждого слоя.
 

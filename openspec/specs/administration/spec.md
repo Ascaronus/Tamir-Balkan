@@ -1,5 +1,11 @@
 # administration Specification
 
+> **Администрирование** · [Руководство](../../../docs/CUSTOMER-ADMIN-ACCESS.md) · [Материал для сверки](../../../frontend/tests/admin-panel-link.test.mjs)
+>
+> Пример проверки. Сравните привязку сотрудника и назначение покупателя администратором. После снятия привязки отдельно проверьте штатный вход сотрудника.
+>
+> Требований в документе — 9. [Custom Dashboard pages for import and moderation](#requirement-custom-dashboard-pages-for-import-and-moderation) · [Incomplete option translation indicator in the product list](#requirement-incomplete-option-translation-indicator-in-the-product-list) · [Customer administrator access](#requirement-customer-administrator-access)
+
 ## Purpose
 Кастомные расширения панели администратора Medusa (`/app`): страницы импорта Rozetka и модерации отзывов, виджеты переводов опций и локализованного URL товара, а также поддерж десятичных значений в штатных формах Dashboard через Vite-преобразование.
 

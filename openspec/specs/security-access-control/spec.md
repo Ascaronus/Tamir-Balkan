@@ -1,5 +1,11 @@
 # security-access-control Specification
 
+> **Границы доступа** · [Руководство](../../../docs/HTTP-ROUTES.md) · [Материал для сверки](../../../backend/src/api/middlewares.ts)
+>
+> Пример проверки. Выберите маршрут и определите требуемую роль по middleware. Сравните анонимную и разрешённую сессию на одной тестовой записи.
+>
+> Требований в документе — 8. [The middleware route table assigns authentication and body limits](#requirement-the-middleware-route-table-assigns-authentication-and-body-limits) · [The client IP is resolved by the trusted loopback-peer rule](#requirement-the-client-ip-is-resolved-by-the-trusted-loopback-peer-rule) · [The storefront serves security headers on every route](#requirement-the-storefront-serves-security-headers-on-every-route)
+
 ## Purpose
 Фиксирует текущий уровень безопасности tamir.rs: маршрутную таблицу middleware с аутентификацией и лимитами тела запросов, блокировку legacy-регистрации, троттлинг входа, HMAC-хэширование счётчиков, доверенное определение IP клиента, проверку капчи и security-заголовки витрины.
 

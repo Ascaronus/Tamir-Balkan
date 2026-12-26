@@ -1,5 +1,11 @@
 # testing/test-suite-preservation Specification
 
+> **Сохранение покрытия** · [Руководство](../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../docs/02_EXISTING_TESTS_AUDIT.md)
+>
+> Пример проверки. Сопоставьте старое утверждение с проверкой после рефакторинга. Сохраните отрицательный случай. Равное число тестов не гарантирует тот же набор проверок.
+>
+> Требований в документе — 3. [Mass deletion of mock tests is forbidden](#requirement-mass-deletion-of-mock-tests-is-forbidden) · [Chain: source test - gap - added test - result](#requirement-chain-source-test---gap---added-test---result) · [Number of checks does not decrease](#requirement-number-of-checks-does-not-decrease)
+
 ## Purpose
 Фиксирует сохранность существующего тестового набора: запрет массового удаления мок-тестов, обязательную цепочку «исходный тест — пробел — добавленный тест — результат» и контроль, чтобы количество проверок не уменьшалось.
 

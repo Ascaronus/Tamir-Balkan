@@ -7,3 +7,11 @@ Select contrasting products. Inspect public navigation and internal links, templ
 For product surfaces, inspect what users supply, receive and do next. For each promising repeatable series identify its fixed task, varying entity, genuinely unique data or workflow, and a representative URL. Compare examples before recommending scale. Consider a filterable directory, leaderboard, comparison, template or interactive action when that matches the task. Vendor differentiators suggest hypotheses to validate against user language. Distinguish market terminology from emerging category-name proposals.
 
 Group findings by user task and deliverable. For each material branch give audience, evidence, representative seed queries, competitor, potential asset and confidence. Select representative contrasting branches for deeper keyword-discovery and clustering; label remaining branches as leads. Default to an unranked map for US research; apply the entrypoint rules for any requested ranking. Separate evidence of demand from product fit, repeat use and willingness to pay. Stop when additional exploration repeats existing tasks or reaches the agreed boundary; state the largest gap. Keep the report proportional to evidence.
+
+---
+
+**TAMIR example**
+
+A useful comparison holds locale and device constant. For example, a broad winter-hat query and a named model query may point to a category and a product respectively.
+
+[Storefront reference](../../../../docs/seo/SEO_AUDIT.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

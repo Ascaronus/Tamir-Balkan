@@ -236,3 +236,11 @@ When things crystallize, you might offer a summary - but it's optional. Sometime
 - **Do visualize** - A good diagram is worth many paragraphs
 - **Do explore the codebase** - Ground discussions in reality
 - **Do question assumptions** - Including the user's and your own
+
+---
+
+**Where does a product article number come from?**
+
+The Rozetka case illustrates how a feed URL and a stored SKU can be compared before choosing a fix.
+
+[Skill reference](../skills/openspec-explore/SKILL.md) · [Historical example](../../openspec/changes/archive/2026-11-18-fix-rozetka-sku-from-url/proposal.md)

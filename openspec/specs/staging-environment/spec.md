@@ -1,5 +1,11 @@
 # staging-environment Specification
 
+> **Тестовое окружение** · [Руководство](../../../docs/STAGING.md) · [Материал для сверки](../../../scripts/staging-bootstrap.sh)
+>
+> Пример проверки. Сравните домен, SHA и адреса зависимостей стенда с ожидаемыми. При совпадении с рабочей БД остановите проверку до записи данных.
+>
+> Требований в документе — 10. [Full isolation of staging from prod](#requirement-full-isolation-of-staging-from-prod) · [Public access via Cloudflare Tunnel without port forwarding](#requirement-public-access-via-cloudflare-tunnel-without-port-forwarding) · [Machine test of the staging contract](#requirement-machine-test-of-the-staging-contract)
+
 ## Purpose
 Изолированный staging-контур tamir.rs (`test.tamir.rs` / `test-api.tamir.rs`) на машине владельца:
 своя инфраструктура, секреты, обезличенная копия данных прода, почта через Mailpit и публичный вход

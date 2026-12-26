@@ -30,3 +30,11 @@
 - leads;
 - visibility in local results;
 - review growth.
+
+---
+
+**TAMIR example**
+
+A shipping destination is distinct from a physical store. Country availability alone does not establish a walk-in address or opening hours.
+
+[Storefront reference](../../../../docs/PRODUCT-DELIVERY.md) · [Source revisions](../../../../docs/seo/SOURCES.md)
