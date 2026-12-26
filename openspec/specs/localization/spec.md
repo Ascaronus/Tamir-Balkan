@@ -1,5 +1,11 @@
 # localization Specification
 
+> **Смена языка** · [Руководство](../../../docs/LOCALIZATION.md) · [Материал для сверки](../../../frontend/tests/browser-locale.test.mjs)
+>
+> Пример проверки. Откройте карточку на SR, смените язык на EN и сверьте вариант и цену. Вернитесь назад. Зафиксируйте URL и язык после перезагрузки.
+>
+> Требований в документе — 9. [Store pages are available under the /rs and /en prefixes](#requirement-store-pages-are-available-under-the-rs-and-en-prefixes) · [Serbian slugs of utility pages work via rewrite with a canonical redirect](#requirement-serbian-slugs-of-utility-pages-work-via-rewrite-with-a-canonical-redirect) · [Legal pages live outside the countryCode prefixes](#requirement-legal-pages-live-outside-the-countrycode-prefixes)
+
 ## Purpose
 Фиксирует текущую двухъязыковую маршрутизацию tamir.rs: префиксы `/rs` (сербский по умолчанию) и `/en`, постоянный редирект корневого `/` на `/rs` с кодом 308, фиксацию выбора в cookie `store_locale`, сербские слаги служебных страниц через rewrite/redirect, юридические страницы вне префиксов, словари UI SR/EN и переводы контента товаров из Medusa.
 

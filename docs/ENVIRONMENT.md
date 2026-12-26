@@ -1,5 +1,17 @@
 # Environment
 
+[Configuration checklist](#configuration-checklist) · [Backend: backend/.env](#backend-backendenv) · [Frontend: frontend/.env.local](#frontend-frontendenvlocal) · [Staging mail and release variables](#staging-mail-and-release-variables) · [Changes on the VPS](#changes-on-the-vps)
+
+## Configuration checklist
+
+Для первого локального запуска нужны три файла. Начните с примеров в том же каталоге. Сохраняйте существующие настройки. Образец не содержит готовых данных доступа.
+
+| Где | Что настраивается | Как обнаружить ошибку |
+| --- | --- | --- |
+| [`.env` в корне](../.env.example) | Локальная инфраструктура Docker Compose | Подключение backend к локальной базе не проходит |
+| [`backend/.env`](../backend/.env.example) | База, Redis, сессии, интеграции | Проверить запуск API, затем журнал конкретной операции |
+| [`frontend/.env.local`](../frontend/.env.example) | Публичный адрес, адрес Medusa, ключ канала | Сравнить запрос на сервере и запрос из браузера |
+
 Значения ниже — примеры для разработки. Реальные `.env`, ключи, пароли и дампы нельзя добавлять в Git. Оба приложения получают собственное окружение; `NEXT_PUBLIC_*` становится доступным браузеру.
 
 Правила хранения, резервного копирования и замены значений: [SECRETS.md](SECRETS.md). В Git хранятся только пустые `.env.example`. Для Compose нужен отдельный корневой `.env` с `POSTGRES_PASSWORD`; он не загружается автоматически в backend.

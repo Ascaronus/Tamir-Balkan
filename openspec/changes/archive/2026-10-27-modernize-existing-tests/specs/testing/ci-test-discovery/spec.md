@@ -1,5 +1,13 @@
 # Spec Delta: ci-test-discovery
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Поиск тестов**
+>
+> [Действующие требования](../../../../../../specs/testing/ci-test-discovery/spec.md) · [Руководство](../../../../../../../docs/TESTING.md) · [Материал для сверки](../../../../../../../.github/workflows/verify.yml)
+>
+> Для сравнения версий. Возьмите один файл и сопоставьте имя с маской запуска и отчётом CI. Проверьте, что файл действительно выполнился и не попал в пропуски.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Backend tests are discovered in CI without a manual file list

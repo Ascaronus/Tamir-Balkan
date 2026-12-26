@@ -94,3 +94,11 @@ H1 (page title)
 - **title-tag**: H1 and title share page intent but may use different natural variants
 - **schema-markup**: Article schema uses headline (often H1)
 - **content-strategy**: Content outline informs headings
+
+---
+
+**TAMIR example**
+
+A product name identifies the page. Delivery and reviews are sections of that product. A visually large seasonal banner may have a different role in the outline.
+
+[Storefront reference](../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../docs/seo/SOURCES.md)

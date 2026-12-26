@@ -1,5 +1,11 @@
 # Tasks: staging-environment-pipeline
 
+> **Архив · 2026-11-17 · Развёртывание стенда**
+>
+> Как связать версию стенда с выбранным коммитом и проверить изоляцию данных? Отметки относятся к исходной работе. Для повторной приёмки запишите новую версию, среду и результаты отдельно.
+>
+> [Замысел](proposal.md) · [Решение](design.md) · [Отчёт](report.md) · [По теме](../../../../docs/STAGING.md) · [Тестовое окружение](specs/staging-environment/spec.md) · [Проверки и выпуск](specs/testing-ci-cd/spec.md)
+
 ## 1. Contract and checks (P0)
 
 - [x] 1.1 `backend/tests/staging-contract.test.cjs` — контракт стенда: нет прод-URL, нет `VPS_*`,

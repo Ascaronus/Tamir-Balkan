@@ -36,3 +36,11 @@
 - category growth;
 - product page growth;
 - search result click-through rate.
+
+---
+
+**TAMIR example**
+
+A useful path runs from a localized category to a specific variant and its published offer. SKU and price let a reviewer compare the page with the feed across languages.
+
+[Storefront reference](../../../../docs/PRODUCT-FEEDS.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

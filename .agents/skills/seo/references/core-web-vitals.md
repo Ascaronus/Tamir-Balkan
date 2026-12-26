@@ -45,3 +45,11 @@ Common causes:
 - font swaps that move content.
 
 Do not pretend you measured field performance if you only reviewed HTML or static source.
+
+---
+
+**TAMIR example**
+
+A slow hero image, movement when the banner loads and a delayed cart interaction have different causes. Comparing the same viewport and route before and after a change helps isolate them.
+
+[Storefront reference](../../../../docs/HOMEPAGE-BANNERS.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

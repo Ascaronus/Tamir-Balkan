@@ -1,5 +1,11 @@
 # testing/isolated-test-environment Specification
 
+> **Изоляция данных** · [Руководство](../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../backend/integration-tests/setup.js)
+>
+> Пример проверки. До прогона установите, какая БД выбрана и как инициализируются фикстуры. Для проверки отказа используйте фиктивную конфигурацию без реального подключения.
+>
+> Требований в документе — 4. [Tests use only disposable isolated resources](#requirement-tests-use-only-disposable-isolated-resources) · [Test run secrets are generated, not borrowed](#requirement-test-run-secrets-are-generated-not-borrowed) · [Tests do not depend on execution order](#requirement-tests-do-not-depend-on-execution-order)
+
 ## Purpose
 Фиксирует требования к тестовой среде: только одноразовые изолированные Postgres/Redis, защитный барьер против подключения к боевой базе, генерируемые (а не заимствованные) секреты прогонов и независимость тестов от порядка выполнения.
 

@@ -1,10 +1,17 @@
 # TAMIR Chat
 
-Для диагностики откройте [список действий API](HTTP-ROUTES.md#dynamic-handlers), [фоновые задачи](../backend/src/jobs/README.md) и [статусы уведомлений о заказе](CHECKOUT.md#after-the-order). Очереди сообщений чата и уведомлений о заказах обслуживаются независимо.
+[Architecture](#architecture) · [Customers, Permissions and Secrets](#customers-permissions-and-secrets) · [Tables and Migration](#tables-and-migration) · [Server Settings](#server-settings) · [Telegram: Setup](#telegram-setup) · [Google Cloud Translation](#google-cloud-translation) · [Medusa Admin](#medusa-admin)
 
-Реализация объединена в `main` (PR #96–#117). Чат и Telegram по умолчанию выключены в настройках
-админки. Актуальный статус развертывания, прогона проверок и найденных расхождений —
-в `TAMIR-CHAT-AUDIT-2026-11.md`.
+Если сообщение осталось без ответа, проверьте три вещи по очереди. Появилось ли оно после обновления страницы? Видно ли его оператору? Дошло ли уведомление в Telegram? Это разные этапы, и у каждого свой признак успеха.
+
+| Наблюдение | Следующая проверка |
+| --- | --- |
+| Отправка отклонена сразу | Сравнить публичный адрес витрины, Origin и параметры сборки ниже |
+| Сообщение исчезло после обновления | Сопоставить сессию покупателя, ответ [API](HTTP-ROUTES.md#dynamic-handlers) и ID диалога |
+| История на месте, оператор не видит диалог | Проверить роль, выбранный диалог и настройки чата |
+| Оператор видит сообщение, Telegram молчит | Сверить настройки интеграции и [фоновую задачу чата](../backend/src/jobs/tamir-chat.ts) |
+
+Чат и Telegram по умолчанию выключены в панели. [Ноябрьский аудит](TAMIR-CHAT-AUDIT-2026-11.md) отражает состояние на дату проверки. Для повторной пробы запишите SHA, время и обезличенный ID диалога. [Уведомления о заказах](CHECKOUT.md#after-the-order) используют отдельную очередь.
 
 ## Architecture
 

@@ -1,5 +1,16 @@
 # TAMIR Release on VPS
 
+## Release decision
+
+Перед выпуском определите, что собираетесь сделать. Сохраните полный SHA цели и предыдущей активной версии. На стенде и рабочем сервере процессы могут называться одинаково. Сверьте узел до выполнения любой команды.
+
+| Ситуация | Действие | Что сохранить |
+| --- | --- | --- |
+| Готов новый выпуск | Сверить [проверки SHA](docs/RELEASE-CHECKLIST.md), состояние схемы и резервную копию | Ссылки на Verify и проверенный стенд |
+| Нужна публикация в рабочем магазине | После решения о выпуске открыть [Deploy TAMIR](#primary-method-github-actions) | Выбранный SHA и результат активации |
+| Задание прервалось | Установить, случилось ли переключение, по [диагностике](#diagnostics) | Версии обоих процессов и первый ошибочный шаг |
+| Нужен возврат | Проверить совместимость данных и [порядок восстановления](#errors-and-rollback) | Исходную и восстановленную версии, контрольные запросы |
+
 [Как найти проверенный SHA и выпустить нужную версию](docs/RELEASE-CHECKLIST.md) · [Verify на main](https://github.com/Ascaronus/Tamir-Balkan/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush+is%3Asuccess) · [Deploy TAMIR](https://github.com/Ascaronus/Tamir-Balkan/actions/workflows/deploy.yml)
 
 Рабочий checkout: `/root/tamir_balkan`; PM2-процессы: `tamir-backend`, `tamir-frontend`. Приложения работают из отдельных каталогов релизов, а не обязательно из checkout.

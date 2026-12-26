@@ -108,3 +108,11 @@ Open Graph and SEO metadata may use different copy because search and social fee
 - **twitter-cards**: Twitter uses OG as fallback; add Twitter-specific tags for best results
 - **canonical-tag**: og:url should match canonical URL
 - [og-image-generator](https://github.com/kostja94/social-cards-skills/tree/main/og-image-generator) *(companion repo: `social-cards-skills`)*: Programmatic OG image generation — 6 visual styles (Terminal/CLI, Magazine Editorial, Swiss Minimal, Pixel Retro, Brutalist, Newspaper), Satori+resvg, Puppeteer, and AI image workflows. This skill covers how to SET the image tag; the companion skill covers how to CREATE the image.
+
+---
+
+**TAMIR example**
+
+The preview for a shared EN product URL can be compared with its final URL, displayed model and image. A cached preview and the current HTML may represent different revisions.
+
+[Storefront reference](../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../docs/seo/SOURCES.md)

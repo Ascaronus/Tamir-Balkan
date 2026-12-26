@@ -137,3 +137,11 @@ When asked to generate SEO metadata, follow these steps:
 > - Meta description is 154 characters — within the 150–160 target.
 > - Replace `@devblog` with your actual Twitter handle.
 > - Update `dateModified` whenever the post is significantly updated.
+
+---
+
+**TAMIR example**
+
+A draft row can be traced from SKU to source attributes, localized text and rendered HTML. An unverified material or country of origin is a data gap.
+
+[Storefront reference](../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../docs/seo/SOURCES.md)

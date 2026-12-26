@@ -132,3 +132,11 @@ SEO and PPC share the same SERP—ads, AI overviews, videos, organic links. With
 - **domain-architecture**: Domain structure (subfolder/subdomain/independent); do before or with website-structure when multiple products
 - **rebranding-strategy**: Domain change, 301 redirects; use when rebranding
 - **multi-domain-brand-seo**: Brand search control when Hub and Spoke domains coexist
+
+---
+
+**TAMIR example**
+
+An actionable experiment pairs an edited category with an unchanged category of similar seasonality. Release date and recrawl date mark different stages of the comparison.
+
+[Storefront reference](../../../docs/seo/SEO_IMPLEMENTATION_PLAN.md) · [Source revisions](../../../docs/seo/SOURCES.md)

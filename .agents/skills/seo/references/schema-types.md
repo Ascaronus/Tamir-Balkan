@@ -54,3 +54,11 @@ Do not stop at "schema exists". Explain:
 - what is broken;
 - what is missing;
 - what improvement the fix can bring.
+
+---
+
+**TAMIR example**
+
+For an offer, a useful comparison includes model identity, RSD price and availability in both the visible page and structured data. A valid syntax check alone cannot detect stale stock.
+
+[Storefront reference](../../../../docs/STOCK-FEEDBACK.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

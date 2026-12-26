@@ -1,5 +1,11 @@
 # platform-architecture Specification
 
+> **Границы системы** · [Руководство](../../../docs/ARCHITECTURE.md) · [Материал для сверки](../../../backend/medusa-config.ts)
+>
+> Пример проверки. Проследите один запрос от страницы до сервиса и источника данных. Сравните последнюю подтверждённую запись с тем, что увидел браузер.
+>
+> Требований в документе — 8. [Local infrastructure is brought up via Docker Compose](#requirement-local-infrastructure-is-brought-up-via-docker-compose) · [Next.js config pins build roots and local URL aliases](#requirement-nextjs-config-pins-build-roots-and-local-url-aliases) · [VPS release runs only on a verified commit and rolls back on failure](#requirement-vps-release-runs-only-on-a-verified-commit-and-rolls-back-on-failure)
+
 ## Purpose
 Фиксирует устройство монорепо tamir.rs: скрипты корня, инфраструктура в `docker-compose.yml`, команды сборки и запуска backend и frontend, конфигурация Medusa и Next.js, реестр HTTP-middleware, а также пайплайны GitHub Actions и выпуск релиза на VPS — так, как это реализовано в коде сейчас.
 

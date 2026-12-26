@@ -1,5 +1,11 @@
 # Order Confirmation Email
 
+> **Письмо о заказе** · [Руководство](../../../docs/EMAIL.md) · [Материал для сверки](../../../backend/tests/order-email.test.cjs)
+>
+> Пример проверки. Сравните номер, сумму и позиции письма с тестовым заказом. При задержке отправки проверьте сохранённый заказ до повторного оформления.
+>
+> Требований в документе — 2. [Data Completeness and Presentation](#requirement-data-completeness-and-presentation) · [Unified Notification Style](#requirement-unified-notification-style)
+
 ## Purpose
 
 После `order.placed` backend отправляет покупателю двуязычное SR/EN письмо с

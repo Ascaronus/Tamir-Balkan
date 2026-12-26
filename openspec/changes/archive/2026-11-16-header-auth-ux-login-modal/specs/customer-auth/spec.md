@@ -1,5 +1,13 @@
 # Spec Delta: customer-auth
 
+> **Архив · 2026-11-16 · Вход из шапки / Вход покупателя**
+>
+> [Действующие требования](../../../../../specs/customer-auth/spec.md) · [Руководство](../../../../../../docs/REGISTRATION.md) · [Материал для сверки](../../../../../../frontend/tests/header-authentication.test.mjs)
+>
+> Для сравнения версий. Войдите из шапки и обновите страницу. Сверьте состояние профиля. После выхода обновите вторую вкладку и проверьте доступ к личным данным.
+>
+> [Замысел](../../proposal.md) · [Решение](../../design.md) · [Задачи](../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Header sign-in button for an unauthenticated visitor

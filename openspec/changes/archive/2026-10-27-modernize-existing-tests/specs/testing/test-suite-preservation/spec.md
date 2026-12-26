@@ -1,5 +1,13 @@
 # Spec Delta: test-suite-preservation
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Сохранение покрытия**
+>
+> [Действующие требования](../../../../../../specs/testing/test-suite-preservation/spec.md) · [Руководство](../../../../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../../../../docs/02_EXISTING_TESTS_AUDIT.md)
+>
+> Для сравнения версий. Сопоставьте старое утверждение с проверкой после рефакторинга. Сохраните отрицательный случай. Равное число тестов не гарантирует тот же набор проверок.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Mass deletion of mock tests is forbidden

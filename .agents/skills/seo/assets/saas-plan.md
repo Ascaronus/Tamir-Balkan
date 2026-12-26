@@ -32,3 +32,11 @@
 - demo or trial signups;
 - growth of integration pages;
 - growth of comparison pages.
+
+---
+
+**TAMIR example**
+
+A software trial funnel differs from a retail order. A comparable retail sequence is product view, variant selection, cart and completed purchase. Subscription measures have no direct equivalent here.
+
+[Storefront reference](../../../../docs/CHECKOUT.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

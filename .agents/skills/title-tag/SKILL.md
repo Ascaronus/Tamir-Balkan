@@ -45,3 +45,11 @@ When multiple URLs target the same primary intent, report the affected URLs, ove
 
 - **page-metadata**, **meta-description**, **heading-structure**
 - **localization-strategy**, **translation**, [Open Analytics](https://github.com/kostja94/open-analytics) (`google-search-console`)
+
+---
+
+**TAMIR example**
+
+Two products can share a category name. The exact model or verified feature in the title helps a shopper distinguish their browser tabs without relying on price or stock.
+
+[Storefront reference](../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../docs/seo/SOURCES.md)

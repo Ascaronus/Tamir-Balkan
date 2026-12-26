@@ -1,5 +1,13 @@
 # Spec Delta: staging-environment
 
+> **Архив · 2026-11-17 · Развёртывание стенда / Тестовое окружение**
+>
+> [Действующие требования](../../../../../specs/staging-environment/spec.md) · [Руководство](../../../../../../docs/STAGING.md) · [Материал для сверки](../../../../../../scripts/staging-bootstrap.sh)
+>
+> Для сравнения версий. Сравните домен, SHA и адреса зависимостей стенда с ожидаемыми. При совпадении с рабочей БД остановите проверку до записи данных.
+>
+> [Замысел](../../proposal.md) · [Решение](../../design.md) · [Задачи](../../tasks.md) · [Отчёт](../../report.md)
+
 ## ADDED Requirements
 
 ### Requirement: Full isolation of staging from prod

@@ -212,3 +212,11 @@ Load only what is needed:
 - `references/geo-ai-search.md`
 - `references/local-seo.md`
 - `references/source-code-seo.md`
+
+---
+
+**TAMIR example**
+
+A storefront review can start with a category, an available product and an unavailable variant in both languages. This separates template-wide issues from a single incorrect product record.
+
+[Storefront reference](../../../docs/seo/README.md) · [Source revisions](../../../docs/seo/SOURCES.md)

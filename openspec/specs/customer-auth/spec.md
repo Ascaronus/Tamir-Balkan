@@ -1,5 +1,11 @@
 # customer-auth Specification
 
+> **Вход покупателя** · [Руководство](../../../docs/REGISTRATION.md) · [Материал для сверки](../../../frontend/tests/header-authentication.test.mjs)
+>
+> Пример проверки. Войдите из шапки и обновите страницу. Сверьте состояние профиля. После выхода обновите вторую вкладку и проверьте доступ к личным данным.
+>
+> Требований в документе — 17. [Registration start validates data, limits and captcha in a fixed order](#requirement-registration-start-validates-data-limits-and-captcha-in-a-fixed-order) · [Sign-in modal](#requirement-sign-in-modal) · [Responsiveness and accessibility of the sign-in dialog](#requirement-responsiveness-and-accessibility-of-the-sign-in-dialog)
+
 ## Purpose
 Фиксирует текущий механизм авторизации покупателей tamir.rs: UX входа в шапке (кнопка входа, модальное окно, имя и меню аккаунта), вход через BFF с httpOnly-кукой сессии, e-mail-подтверждение регистрации с HMAC-хэшируемыми кодами, блокировку legacy-регистрации, сброс пароля и троттлинг входа.
 

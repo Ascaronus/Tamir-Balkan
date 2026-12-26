@@ -1,5 +1,11 @@
 # testing/ci-test-discovery Specification
 
+> **Поиск тестов** · [Руководство](../../../../docs/TESTING.md) · [Материал для сверки](../../../../.github/workflows/verify.yml)
+>
+> Пример проверки. Возьмите один файл и сопоставьте имя с маской запуска и отчётом CI. Проверьте, что файл действительно выполнился и не попал в пропуски.
+>
+> Требований в документе — 3. [Backend tests are discovered in CI without a manual file list](#requirement-backend-tests-are-discovered-in-ci-without-a-manual-file-list) · [All existing suites run in CI or have a documented run order](#requirement-all-existing-suites-run-in-ci-or-have-a-documented-run-order) · [Run results are published in a machine-readable form](#requirement-run-results-are-published-in-a-machine-readable-form)
+
 ## Purpose
 Фиксирует, как backend-тесты обнаруживаются, запускаются и публикуются в CI: без ручного перечисления файлов, через единые команды и задокументированные маски прогонов, с машиночитаемыми результатами (junit/jest-отчётами).
 

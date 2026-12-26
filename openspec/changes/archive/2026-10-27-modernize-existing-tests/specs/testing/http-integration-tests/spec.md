@@ -1,5 +1,13 @@
 # Spec Delta: http-integration-tests
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Проверки HTTP**
+>
+> [Действующие требования](../../../../../../specs/testing/http-integration-tests/spec.md) · [Руководство](../../../../../../../docs/TESTING.md) · [Материал для сверки](../../../../../../../backend/integration-tests/http/README.md)
+>
+> Для сравнения версий. Сравните тело ответа с результатом следующего чтения через API. После отклонённого запроса убедитесь, что состояние не изменилось.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: HTTP integration tests run in-app against a real Medusa environment

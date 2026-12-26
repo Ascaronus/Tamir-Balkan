@@ -204,3 +204,11 @@ This skill supports the "actions on a change" model:
 
 - **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
 - **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
+
+---
+
+**Which tasks still need implementation?**
+
+The mini-cart record distinguishes completed work from checks explicitly left to the team. An unchecked item can have a documented reason.
+
+[Command reference](../../commands/opsx-apply.md) · [Historical example](../../../openspec/changes/archive/2026-11-16-mini-cart-hover-preview/design.md)

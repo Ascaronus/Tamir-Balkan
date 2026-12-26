@@ -1,5 +1,7 @@
 # TAMIR Documentation
 
+[Start Here](#start-here) · [Troubleshooting](#troubleshooting) · [Task Directory](#task-directory) · [Diagrams](#diagrams) · [Running and Operations](#running-and-operations) · [Working with the Catalog](#working-with-the-catalog) · [Customer Scenarios](#customer-scenarios)
+
 ## Start Here
 
 | Роль | Что прочитать сначала | Как применить |
@@ -9,6 +11,17 @@
 | Менеджер магазина | [Каталог](#working-with-the-catalog) и [доступы](CUSTOMER-ADMIN-ACCESS.md) | Проверить опубликованный товар и [фид](PRODUCT-FEEDS.md) |
 | Разработчик | [Точки входа и данные](ARCHITECTURE.md#request-paths) | Найти [файл](FILE-INDEX.md), метод и связанные тесты |
 | Ответственный за выпуск | [Различия сред](ARCHITECTURE.md#deployment-boundaries) | Пройти [проверку релиза](RELEASE-CHECKLIST.md) |
+
+## Troubleshooting
+
+| Симптом | Что сравнить в первую очередь | Куда перейти |
+| --- | --- | --- |
+| В шапке и корзине разное количество | Выбранный вариант и владельца корзины до и после входа | [Предпросмотр](CART-PREVIEW.md#input-methods) и [восстановление](CUSTOMER-CART.md) |
+| Остаток есть, оформить нельзя | Доступное количество и страну доставки | [Остатки](STOCK-FEEDBACK.md) и [доставка](PRODUCT-DELIVERY.md) |
+| После смены языка открывается другая страница | ID товара и адрес в каждой локали | [Локализация](LOCALIZATION.md) и [SEO товара](PRODUCT-SEO.md) |
+| Письмо не пришло | Вид сообщения и среду отправки | [Регистрация](REGISTRATION.md#customer-journey) и [почта](EMAIL.md) |
+| В панели изменения видны, на сайте ещё нет | Черновик и опубликованную версию | [Публикация баннеров](HOMEPAGE-BANNERS.md#draft-and-publication) |
+| Требование расходится с реализацией | Сценарий OpenSpec и сборку, на которой он воспроизведён | [Спецификации](../openspec/specs/) и [форма отчёта](QA-PLAYBOOK.md#defect-report) |
 
 ## Task Directory
 
@@ -30,6 +43,8 @@
 - [Оформление покупки](ARCHITECTURE.md#order-lifecycle) и [связи файлов](CHECKOUT.md#implementation-map).
 - [Очередь Telegram](TAMIR-CHAT.md#order-delivery-states) и [публикация XML](PRODUCT-FEEDS.md#publication-flow).
 - [Разбор сбоя](QA-PLAYBOOK.md#failure-triage) и [путь релиза](ARCHITECTURE.md#deployment-boundaries).
+- [Регистрация](REGISTRATION.md#customer-journey) и [корзина после входа](CUSTOMER-CART.md#restore-after-sign-in).
+- [Черновик и публикация баннера](HOMEPAGE-BANNERS.md#draft-and-publication) и [прерванная покупка](ARCHITECTURE.md#failure-boundaries).
 
 ## Running and Operations
 

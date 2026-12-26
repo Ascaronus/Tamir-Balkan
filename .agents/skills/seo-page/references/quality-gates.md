@@ -153,3 +153,11 @@ Google's doorway page algorithm penalizes programmatic location pages with thin/
 - Publication date visible (for articles/blogs)
 - Last updated date (if significantly revised)
 - Changelog for major updates (optional but good)
+
+---
+
+**TAMIR example**
+
+For a single page, a wrong canonical can send a visitor to a different model. A stylistic preference in a description has a different impact. The URL and source tag make this distinction reproducible.
+
+[Storefront reference](../../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

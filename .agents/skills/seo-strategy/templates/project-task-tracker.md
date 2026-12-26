@@ -252,3 +252,11 @@ For nuanced prioritization, use **Impact (1–10) × Confidence (1–10) × Ease
 | 8. Analytics | Early — need data to measure |
 
 **Tip**: Delete rows for skills you didn't install. Add custom tasks (e.g. "Migrate to new CMS") as needed. Use Task Details and Page Scope for project-specific context. The agent uses this file to avoid redundant work and suggest next steps.
+
+---
+
+**TAMIR example**
+
+An example entry is “Compare SR and EN titles for one model”. Useful evidence includes the SKU, both URLs, the release SHA and the observed HTML. Search performance can remain pending after implementation.
+
+[Storefront reference](../../../../docs/seo/SEO_IMPLEMENTATION_PLAN.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

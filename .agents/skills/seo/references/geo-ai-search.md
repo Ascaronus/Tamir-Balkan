@@ -51,3 +51,11 @@ If missing, you may suggest a minimal template:
 - do not promise one change will unlock AI traffic;
 - do not promise exact growth without live data;
 - do not advise blocking all AI bots if the user's goal is AI visibility.
+
+---
+
+**TAMIR example**
+
+A model name, material and size range make a useful factual sample. Comparing the visible description with a generated answer identifies unsupported claims without assuming a specific ranking cause.
+
+[Storefront reference](../../../../docs/PRODUCT-SEO.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

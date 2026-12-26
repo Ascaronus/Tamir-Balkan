@@ -1,5 +1,13 @@
 # Spec Delta: test-classification-baseline
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Классификация тестов**
+>
+> [Действующие требования](../../../../../../specs/testing/test-classification-baseline/spec.md) · [Руководство](../../../../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../../../../docs/02_EXISTING_TESTS_AUDIT.md)
+>
+> Для сравнения версий. Для теста из аудита найдите актуальное имя и реальные зависимости. Различайте имитацию клиента и запрос к тестовой БД даже при похожих именах.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Every existing test is classified by layer

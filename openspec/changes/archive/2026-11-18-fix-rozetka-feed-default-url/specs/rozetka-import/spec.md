@@ -1,5 +1,13 @@
 # Spec Delta: rozetka-import
 
+> **Архив · 2026-11-18 · Адрес фида Rozetka / Импорт Rozetka**
+>
+> [Действующие требования](../../../../../specs/rozetka-import/spec.md) · [Руководство](../../../../../../docs/ROZETKA-ADMIN-IMPORT.md) · [Материал для сверки](../../../../../../backend/tests/rozetka-sku.test.cjs)
+>
+> Для сравнения версий. Для одной строки фида сравните URL, вычисленный артикул и сохранённый SKU. Повторите импорт на копии данных и сравните число вариантов.
+>
+> [Замысел](../../proposal.md) · [Решение](../../design.md) · [Задачи](../../tasks.md)
+
 ## MODIFIED Requirements
 
 ### Requirement: Import source URL configuration

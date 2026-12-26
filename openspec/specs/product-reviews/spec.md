@@ -1,5 +1,11 @@
 # product-reviews Specification
 
+> **Отзывы** · [Руководство](../../../docs/REVIEWS.md) · [Материал для сверки](../../../backend/tests/reviews.integration.cjs)
+>
+> Пример проверки. Проследите тестовый отзыв от создания до решения модератора. Сравните список и рейтинг до публикации и после неё в новой сессии.
+>
+> Требований в документе — 13. [Review submission is available only to customers with an account](#requirement-review-submission-is-available-only-to-customers-with-an-account) · [The admin review list is available only to the moderator](#requirement-the-admin-review-list-is-available-only-to-the-moderator) · [The reviews subsystem configuration is validated before deploy](#requirement-the-reviews-subsystem-configuration-is-validated-before-deploy)
+
 ## Purpose
 Описывает уже реализованное поведение системы отзывов `tamir.rs`: публикацию отзывов только авторизованными покупателями, анти-спам защиту, голосование за полезность и модерацию через админский API.
 

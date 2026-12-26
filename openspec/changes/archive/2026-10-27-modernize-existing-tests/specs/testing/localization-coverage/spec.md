@@ -1,5 +1,13 @@
 # Spec Delta: localization-coverage
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Покрытие переводов**
+>
+> [Действующие требования](../../../../../../specs/testing/localization-coverage/spec.md) · [Руководство](../../../../../../../docs/LOCALIZATION.md) · [Материал для сверки](../../../../../../../frontend/tests/catalog-translations.test.mjs)
+>
+> Для сравнения версий. Сравните названия и значения вариантов одной модели на SR и EN. С отсутствующим переводом проверьте предусмотренный резервный текст.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Localization checks rely on real en and sr strings

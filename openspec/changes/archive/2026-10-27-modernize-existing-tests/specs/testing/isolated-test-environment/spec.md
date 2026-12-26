@@ -1,5 +1,13 @@
 # Spec Delta: isolated-test-environment
 
+> **Архив · 2026-10-27 · Обновление тестового набора / Изоляция данных**
+>
+> [Действующие требования](../../../../../../specs/testing/isolated-test-environment/spec.md) · [Руководство](../../../../../../../docs/TESTING-RULES.md) · [Материал для сверки](../../../../../../../backend/integration-tests/setup.js)
+>
+> Для сравнения версий. До прогона установите, какая БД выбрана и как инициализируются фикстуры. Для проверки отказа используйте фиктивную конфигурацию без реального подключения.
+>
+> [Замысел](../../../proposal.md) · [Решение](../../../design.md) · [Задачи](../../../tasks.md)
+
 ## ADDED Requirements
 
 ### Requirement: Tests use only disposable isolated resources

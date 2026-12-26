@@ -116,3 +116,11 @@ Provide scope and evidence, affected URLs or families, their true maintenance so
 - **open-graph**, **twitter-cards**, **canonical-tag**
 - **localization-strategy**, **translation**
 - **indexing**, **robots-txt**, [Open Analytics](https://github.com/kostja94/open-analytics) (`google-search-console`)
+
+---
+
+**TAMIR example**
+
+For one SKU, a side-by-side view of the SR and EN title, description, canonical and alternate URLs exposes accidental cross-language reuse.
+
+[Storefront reference](../../../docs/LOCALIZATION.md) · [Source revisions](../../../docs/seo/SOURCES.md)

@@ -1,5 +1,11 @@
 # testing/http-integration-tests Specification
 
+> **Проверки HTTP** · [Руководство](../../../../docs/TESTING.md) · [Материал для сверки](../../../../backend/integration-tests/http/README.md)
+>
+> Пример проверки. Сравните тело ответа с результатом следующего чтения через API. После отклонённого запроса убедитесь, что состояние не изменилось.
+>
+> Требований в документе — 4. [HTTP integration tests run in-app against a real Medusa environment](#requirement-http-integration-tests-run-in-app-against-a-real-medusa-environment) · [Application behavior does not change along with the tests](#requirement-application-behavior-does-not-change-along-with-the-tests) · [Boundary with the external Tamir-QA-Automation E2E loop](#requirement-boundary-with-the-external-tamir-qa-automation-e2e-loop)
+
 ## Purpose
 Фиксирует слой HTTP-интеграционных тестов: исполнение in-app против реальной среды Medusa, покрытие кастомных store-маршрутов реальными запросами, неизменность поведения приложения при их добавлении и явную границу с внешним E2E-контуром Tamir-QA-Automation.
 

@@ -1,5 +1,11 @@
 # cart-checkout Specification
 
+> **Корзина и заказ** · [Руководство](../../../docs/CHECKOUT.md) · [Материал для сверки](../../../frontend/tests/checkout-fields.test.mjs)
+>
+> Пример проверки. Сохраните вариант и количество до перехода к доставке. Сверьте их с заказом. При ошибке поля исправьте только это поле и проверьте остальные значения.
+>
+> Требований в документе — 21. [Cart is created through the Store API with a region chosen by shipping country](#requirement-cart-is-created-through-the-store-api-with-a-region-chosen-by-shipping-country) · [Reduced stock is shown without deleting saved line items](#requirement-reduced-stock-is-shown-without-deleting-saved-line-items) · [Single source of cart state](#requirement-single-source-of-cart-state)
+
 ## Purpose
 Фиксирует текущее поведение корзины и оформления заказа tamir.rs: создание корзины через Medusa Store API (medusa js-sdk), хранение гостевого идентификатора в `localStorage` и восстановление корзины аккаунта с сервера, изменение позиций, предпросмотр корзины из шапки и пошаговое оформление с доставкой и оплатой при получении в валюте RSD.
 

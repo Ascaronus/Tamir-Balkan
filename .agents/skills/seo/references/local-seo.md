@@ -32,3 +32,11 @@ Use this file for clinics, repair services, salons, restaurants, offices, and se
 - strengthen service and location pages;
 - collect better reviews;
 - improve contact and service-area details.
+
+---
+
+**TAMIR example**
+
+Delivery across Serbia and a public shop location are different facts. Only confirmed contact details can substantiate a location claim.
+
+[Storefront reference](../../../../docs/SUPPORT-CONTACTS.md) · [Source revisions](../../../../docs/seo/SOURCES.md)

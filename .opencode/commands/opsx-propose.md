@@ -166,3 +166,11 @@ After completing all artifacts, summarize:
 - Ask about ambiguities that would materially change scope, externally observable behavior, compatibility, or acceptance criteria; for minor details, make reasonable assumptions and record them
 - If a change with that name already exists, ask if user wants to continue it or create a new one
 - Verify each artifact file exists after writing before proceeding to next
+
+---
+
+**What belongs in a new change?**
+
+The wishlist proposal sets the user goal. Its design covers ownership and its tasks turn the goal into verifiable steps.
+
+[Skill reference](../skills/openspec-propose/SKILL.md) · [Historical example](../../openspec/changes/archive/2026-11-16-wishlist-favorites-system/proposal.md)
